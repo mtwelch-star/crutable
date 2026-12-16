@@ -2111,7 +2111,13 @@ button, input, select, textarea { font-family: inherit; }
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease !important;
 }
-@media (max-width: 759px) { #bento-lino-lab { grid-column: 1 / -1; } }
+@media (max-width: 759px) {
+  #bento-lino-lab {
+    grid-column: 1 / -1;
+    width: calc(50% - 6px);
+    justify-self: center;
+  }
+}
 .bento-card:hover {
   border-color: #9f1239 !important;
   box-shadow: 0 4px 12px rgba(114, 47, 55, 0.12) !important;
