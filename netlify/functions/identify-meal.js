@@ -1,12 +1,17 @@
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: JSON.stringify({ error: 'Method Not Allowed' }) };
+    return {
+      statusCode: 405,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Method Not Allowed' })
+    };
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_KEY;
   if (!apiKey) {
     return {
       statusCode: 500,
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ error: 'GEMINI_API_KEY environment variable is not configured on Netlify.' })
     };
   }
@@ -14,7 +19,11 @@ exports.handler = async (event) => {
   try {
     const { imageBase64, mimeType } = JSON.parse(event.body || '{}');
     if (!imageBase64) {
-      return { statusCode: 400, body: JSON.stringify({ error: 'Missing imageBase64 payload.' }) };
+      return {
+        statusCode: 400,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ error: 'Missing imageBase64 payload.' })
+      };
     }
 
     const prompt = [
@@ -30,7 +39,7 @@ exports.handler = async (event) => {
       '}'
     ].join('\n');
 
-    const modelsToTry = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash'];
+    const modelsToTry = ['gemini-3.8-flash'];
     const payload = {
       contents: [{
         parts: [
@@ -48,11 +57,20 @@ exports.handler = async (event) => {
     let lastErr = 'Gemini Vision request failed.';
     for (const modelName of modelsToTry) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 22000);
+
+      let resp;
+      try {
+        resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
       if (resp.status === 404 || resp.status === 503 || resp.status === 500) {
         const errJson = await resp.json().catch(() => ({}));
@@ -63,12 +81,20 @@ exports.handler = async (event) => {
       if (!resp.ok) {
         const errJson = await resp.json().catch(() => ({}));
         const msg = (errJson && errJson.error && errJson.error.message) ? errJson.error.message : `HTTP ${resp.status}`;
-        return { statusCode: resp.status, body: JSON.stringify({ error: msg }) };
+        return {
+          statusCode: resp.status,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ error: msg })
+        };
       }
 
       const data = await resp.json();
-      const firstCandidate = (data && Array.isArray(data.candidates) && data.candidates.length > 0) ? data.candidates.at(0) : null;
-      const parts = (firstCandidate && firstCandidate.content && Array.isArray(firstCandidate.content.parts)) ? firstCandidate.content.parts : [];
+      const firstCandidate = (data && Array.isArray(data.candidates) && data.candidates.length > 0)
+        ? data.candidates[0]
+        : null;
+      const parts = (firstCandidate && firstCandidate.content && Array.isArray(firstCandidate.content.parts))
+        ? firstCandidate.content.parts
+        : [];
       const textPart = parts.find((p) => p && typeof p.text === 'string' && !p.thought)
         || parts.find((p) => p && typeof p.text === 'string');
       const rawText = textPart ? textPart.text : '';
@@ -86,11 +112,17 @@ exports.handler = async (event) => {
       };
     }
 
-    return { statusCode: 502, body: JSON.stringify({ error: lastErr }) };
-  } catch (err) {
     return {
-      statusCode: 500,
-      body: JSON.stringify({ error: err.message || 'Server error analyzing meal photo.' })
+      statusCode: 502,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: lastErr })
+    };
+  } catch (err) {
+    const isAbort = err && err.name === 'AbortError';
+    return {
+      statusCode: isAbort ? 504 : 500,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: isAbort ? 'Gemini Vision request timed out after 22s.' : (err.message || 'Server error analyzing meal photo.') })
     };
   }
 };
