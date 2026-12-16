@@ -9387,7 +9387,7 @@ async function handleMealPhotoUpload(event) {
         const img = new Image();
         img.onload = () => {
           try {
-            const maxDim = 1024;
+            const maxDim = 512;
             let w = img.naturalWidth || img.width || 0;
             let h = img.naturalHeight || img.height || 0;
             if (!w || !h) {
@@ -9410,7 +9410,7 @@ async function handleMealPhotoUpload(event) {
               return resolve({ base64String: rawBase64, mimeType: fallbackMime });
             }
             ctx.drawImage(img, 0, 0, w, h);
-            const jpegUrl = canvas.toDataURL('image/jpeg', 0.82);
+            const jpegUrl = canvas.toDataURL('image/jpeg', 0.65);
             const jpegBase64 = jpegUrl.includes(',') ? jpegUrl.split(',')[1] : jpegUrl;
             resolve({ base64String: jpegBase64, mimeType: 'image/jpeg' });
           } catch (canvasErr) {
