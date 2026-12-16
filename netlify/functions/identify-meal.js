@@ -56,18 +56,19 @@ exports.handler = async (event) => {
 
       if (resp.status === 404 || resp.status === 503 || resp.status === 500) {
         const errJson = await resp.json().catch(() => ({}));
-        lastErr = errJson?.error?.message || `HTTP ${resp.status}`;
+        lastErr = (errJson && errJson.error && errJson.error.message) ? errJson.error.message : `HTTP ${resp.status}`;
         continue;
       }
 
       if (!resp.ok) {
         const errJson = await resp.json().catch(() => ({}));
-        const msg = errJson?.error?.message || `HTTP ${resp.status}`;
+        const msg = (errJson && errJson.error && errJson.error.message) ? errJson.error.message : `HTTP ${resp.status}`;
         return { statusCode: resp.status, body: JSON.stringify({ error: msg }) };
       }
 
       const data = await resp.json();
-      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const firstCandidate = (data && Array.isArray(data.candidates) && data.candidates.length > 0) ? data.candidates[0] : null;
+      const parts = (firstCandidate && firstCandidate.content && Array.isArray(firstCandidate.content.parts)) ? firstCandidate.content.parts : [];
       const textPart = parts.find((p) => p && typeof p.text === 'string' && !p.thought)
         || parts.find((p) => p && typeof p.text === 'string');
       const rawText = textPart ? textPart.text : '';
@@ -93,7 +94,3 @@ exports.handler = async (event) => {
     };
   }
 };
-Also make sure netlify.toml is in your root folder (right next to index.html):
-[build]
-  publish = "."
-  functions = "netlify/functions"
