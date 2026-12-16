@@ -67,7 +67,7 @@ exports.handler = async (event) => {
       }
 
       const data = await resp.json();
-      const firstCandidate = (data && Array.isArray(data.candidates) && data.candidates.length > 0) ? data.candidates[0] : null;
+      const firstCandidate = (data && Array.isArray(data.candidates) && data.candidates.length > 0) ? data.candidates.at(0) : null;
       const parts = (firstCandidate && firstCandidate.content && Array.isArray(firstCandidate.content.parts)) ? firstCandidate.content.parts : [];
       const textPart = parts.find((p) => p && typeof p.text === 'string' && !p.thought)
         || parts.find((p) => p && typeof p.text === 'string');
