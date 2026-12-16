@@ -39,31 +39,34 @@ exports.handler = async (event) => {
       '}'
     ].join('\n');
 
-    const modelsToTry = ['gemini-2.5-flash'];
-    const payload = {
-      contents: [{
-        parts: [
-          { text: prompt },
-          { inline_data: { mime_type: mimeType || 'image/jpeg', data: imageBase64 } }
-        ]
-      }],
-      generationConfig: {
+    const modelsToTry = ['gemini-3.5-flash', 'gemini-3.5', 'gemini-3.8-flash'];
+
+    const callGemini = async (modelName, useThinkingZero) => {
+      const generationConfig = {
         temperature: 0.2,
         maxOutputTokens: 1024,
-        responseMimeType: 'application/json',
-        thinkingConfig: { thinkingBudget: 0 }
+        responseMimeType: 'application/json'
+      };
+      if (useThinkingZero) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
       }
-    };
 
-    let lastErr = 'Gemini Vision request failed.';
-    for (const modelName of modelsToTry) {
+      const payload = {
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType || 'image/jpeg', data: imageBase64 } }
+          ]
+        }],
+        generationConfig
+      };
+
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 22000);
 
-      let resp;
       try {
-        resp = await fetch(endpoint, {
+        return await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -71,6 +74,25 @@ exports.handler = async (event) => {
         });
       } finally {
         clearTimeout(timeoutId);
+      }
+    };
+
+    let lastErr = 'Gemini Vision request failed.';
+    for (const modelName of modelsToTry) {
+      let resp = await callGemini(modelName, true);
+
+      if (resp.status === 400) {
+        const errJson = await resp.json().catch(() => ({}));
+        const msg = (errJson && errJson.error && errJson.error.message) ? errJson.error.message : '';
+        if (/thinking/i.test(msg)) {
+          resp = await callGemini(modelName, false);
+        } else {
+          return {
+            statusCode: 400,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ error: msg || 'HTTP 400' })
+          };
+        }
       }
 
       if (resp.status === 404 || resp.status === 503 || resp.status === 500) {
