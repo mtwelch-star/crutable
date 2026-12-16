@@ -39,7 +39,7 @@ exports.handler = async (event) => {
       '}'
     ].join('\n');
 
-    const modelsToTry = ['gemini-3.8-flash'];
+    const modelsToTry = ['gemini-2.5-flash'];
     const payload = {
       contents: [{
         parts: [
@@ -50,7 +50,8 @@ exports.handler = async (event) => {
       generationConfig: {
         temperature: 0.2,
         maxOutputTokens: 1024,
-        responseMimeType: 'application/json'
+        responseMimeType: 'application/json',
+        thinkingConfig: { thinkingBudget: 0 }
       }
     };
 
@@ -58,7 +59,7 @@ exports.handler = async (event) => {
     for (const modelName of modelsToTry) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 45000);
+      const timeoutId = setTimeout(() => controller.abort(), 22000);
 
       let resp;
       try {
@@ -122,7 +123,7 @@ exports.handler = async (event) => {
     return {
       statusCode: isAbort ? 504 : 500,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: isAbort ? 'Gemini Vision request timed out after 45s.' : (err.message || 'Server error analyzing meal photo.') })
+      body: JSON.stringify({ error: isAbort ? 'Gemini Vision request timed out after 22s.' : (err.message || 'Server error analyzing meal photo.') })
     };
   }
 };
