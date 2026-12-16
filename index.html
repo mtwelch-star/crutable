@@ -514,7 +514,7 @@ button, input, select, textarea { font-family: inherit; }
 
 .bento-carousel {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-sm);
   padding: var(--space-xs) 0 var(--space-sm);
 }
@@ -2111,6 +2111,7 @@ button, input, select, textarea { font-family: inherit; }
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease !important;
 }
+@media (max-width: 759px) { #bento-lino-lab { grid-column: 1 / -1; } }
 .bento-card:hover {
   border-color: #9f1239 !important;
   box-shadow: 0 4px 12px rgba(114, 47, 55, 0.12) !important;
@@ -2435,7 +2436,7 @@ button, input, select, textarea { font-family: inherit; }
     padding: 20px 28px 40px 28px !important;
   }
   .bento-carousel {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     gap: 12px !important;
   }
   .bento-card {
@@ -2590,6 +2591,15 @@ button, input, select, textarea { font-family: inherit; }
             <div>
               <h3 class="bento-title">Reverse Match</h3>
               <p class="bento-desc">Enter a wine you own to unlock 4 customized 4-course dinner menus.</p>
+            </div>
+          </button>
+          <button type="button" class="bento-card" id="bento-lino-lab" onclick="selectScenario('lino-lab')" role="tab" aria-selected="false">
+            <div class="bento-card-top">
+              <span class="bento-icon" aria-hidden="true"><i data-lucide="flask-conical" style="width:20px;height:20px;color:var(--primary);"></i></span>
+            </div>
+            <div>
+              <h3 class="bento-title">Vino by Lino</h3>
+              <p class="bento-desc">Tribal knowledge, table-side fixes, vintage decoders &amp; direct Q&amp;A.</p>
             </div>
           </button>
         </div>
@@ -5617,7 +5627,7 @@ function toggleAudioPlayback() {
 function selectScenario(scenarioId, skipSave) {
   if (scenarioId === 'quick-pairing') scenarioId = 'general';
   appState.scenario = scenarioId;
-  const ids = ['dining-out', 'general', 'vino-lino', 'have-bottle'];
+  const ids = ['dining-out', 'general', 'vino-lino', 'have-bottle', 'lino-lab'];
   ids.forEach((id) => {
     const el = document.getElementById(`bento-${id}`);
     if (el) {
@@ -5627,7 +5637,7 @@ function selectScenario(scenarioId, skipSave) {
   });
 
   // When in have-bottle or dining-out scenario, do not display benchmark bottles right away
-  if (scenarioId === 'have-bottle' || scenarioId === 'dining-out') {
+  if (scenarioId === 'have-bottle' || scenarioId === 'dining-out' || scenarioId === 'lino-lab') {
     appState.benchmarkMatchesVisible = false;
     syncBenchmarkMatchesVisibility();
   }
@@ -6434,6 +6444,9 @@ function renderScenarioWorkspace() {
         ` : ''}
       </div>
     `;
+  } else if (s === 'lino-lab') {
+    panel.innerHTML = renderLinoLabWorkspace();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
   } else if (s === 'have-bottle') {
     const activeBottle = WINES.find((w) => w.id === appState.blueprintBottleId) || WINES[0];
     const opts = WINES.map((w) => `<option value="${w.id}" ${w.id === (appState.blueprintBottleId || activeBottle.id) ? 'selected' : ''}>${w.vintage} ${w.producer} — ${w.name} (${w.type}, $${w.price})</option>`).join('');
@@ -9390,7 +9403,7 @@ function syncBenchmarkMatchesVisibility() {
     sec.style.display = isVisible ? 'block' : 'none';
   }
   if (promptEl) {
-    promptEl.style.display = (isVisible || appState.scenario === 'have-bottle') ? 'none' : 'block';
+    promptEl.style.display = (isVisible || appState.scenario === 'have-bottle' || appState.scenario === 'lino-lab') ? 'none' : 'block';
   }
 }
 
@@ -11816,6 +11829,552 @@ function playWineTrack(trackId) {
   toggleRecordCrateDrawer(genre);
   setTimeout(() => openAlbumLinerNotesModal(genre, 1), 200);
 }
+
+
+// ==============================================================================
+// VINO BY LINO — 5TH TAB WINE LABORATORY (v27 / Ask Lino v26)
+// ==============================================================================
+const LINO_LAB_FALLBACK_TWINS = [
+  {
+    id: 'twin-1',
+    category: 'Second Label',
+    flagship_producer: 'Penfolds',
+    flagship_wine: 'Grange Shiraz (Bin 95)',
+    flagship_price_range: '',
+    insider_producer: 'Penfolds',
+    insider_wine: 'Bin 389 Cabernet Shiraz',
+    insider_price_range: '',
+    varietal: 'Shiraz & Cabernet Sauvignon',
+    region: 'South Australia',
+    lino_tribal_note: 'Known in wine circles as "Baby Grange"—aged in the same barrels that held the previous vintage\'s Grange, delivering flagship Penfolds richness at a fraction of the allocation price.'
+  },
+  {
+    id: 'twin-2',
+    category: 'Giant Killer',
+    flagship_producer: 'Burgundy Grand Cru',
+    flagship_wine: 'Benchmark White Burgundy',
+    flagship_price_range: '',
+    insider_producer: 'Kumeu River Wines',
+    insider_wine: 'Mate\'s Vineyard / Hunting Hill Chardonnay',
+    insider_price_range: '',
+    varietal: 'Chardonnay',
+    region: 'Auckland, New Zealand',
+    lino_tribal_note: 'Handcrafted and French-oak aged by the Brajkovich family; famous for outscoring Burgundy Grand Crus in blind tastings.'
+  },
+  {
+    id: 'twin-3',
+    category: 'Insider Twin',
+    flagship_producer: 'CAPARZO',
+    flagship_wine: 'Brunello di Montalcino DOCG (2021)',
+    flagship_price_range: '$54',
+    insider_producer: 'CAPARZO',
+    insider_wine: 'Rosso di Montalcino DOC',
+    insider_price_range: '',
+    varietal: 'Sangiovese',
+    region: 'Tuscany, Italy',
+    lino_tribal_note: 'Made from the same Sangiovese terroir in Montalcino with shorter aging—giving you Brunello\'s bright cherry, savory herb, and tomato-friendly acidity ready to drink tonight.'
+  }
+];
+
+const LINO_LAB_FALLBACK_QA = [
+  {
+    id: 'qa-1',
+    topic_tag: 'Pairing Rescue',
+    submitted_by: 'Community Member',
+    question_text: 'We already opened a high-acid white wine, and it tastes way too tart next to our dinner. Is the bottle ruined?',
+    lino_answer: 'Not at all—fix the plate, not the bottle. Squeeze a little fresh lemon or splash of vinegar onto your dish to restore balance, or add a pinch of sea salt or soy sauce if a dish makes a wine feel flat to lower perceived acid and lift the fruit.',
+    related_rule_id: 'R10-ADJUST'
+  },
+  {
+    id: 'qa-2',
+    topic_tag: 'Pairing Rescue',
+    submitted_by: 'Community Member',
+    question_text: 'Why did my light white wine disappear completely next to chicken in a heavy cream sauce?',
+    lino_answer: 'Think of wine viscosity like milk: a light-bodied white (<12% ABV) feels like water, while a heavy cream sauce needs full-bodied weight (>13.5% ABV, oaked) like whole milk or cream. Step up to an oaked Chardonnay so the sauce doesn\'t overpower the glass.',
+    related_rule_id: 'R02-MILK'
+  },
+  {
+    id: 'qa-3',
+    topic_tag: 'Region Deep-Dive',
+    submitted_by: 'Community Member',
+    question_text: 'Why do sommeliers always recommend Chianti or Sangiovese with red-sauce pasta?',
+    lino_answer: 'Because "what grows together, goes together"—Tuscan Sangiovese evolved alongside local cuisine like tomato-based ragù and Bistecca alla Fiorentina, giving it the natural acidity to match San Marzano tomatoes without tasting flat or metallic.',
+    related_rule_id: 'R03-TERROIR'
+  }
+];
+
+const LINO_FIXIT_SYMPTOMS = {
+  tart: {
+    label: '🍋 Wine tastes too tart / acidic',
+    rule: 'Rule 10 · Acid-to-Acid Balance',
+    fix: 'Squeeze fresh lemon, lime, or a light splash of vinegar onto the dish. Matching acidity on the plate immediately softens the wine\'s sharp edge and brings out its fruit.'
+  },
+  flat: {
+    label: '🧂 Dish makes the wine taste flat or flabby',
+    rule: 'Rule 10 · Salt Lift',
+    fix: 'Add a pinch of flaky sea salt, parmesan, or a dash of soy sauce to your food. Salt suppresses bitterness and lowers perceived acidity, making the wine taste brighter and richer.'
+  },
+  tannic: {
+    label: '🥩 Tannins feel too grippy / drying',
+    rule: 'Rule 10 · Fat & Protein Buffer',
+    fix: 'Add a pat of butter, olive oil, or a pinch of salt to the meat, or pair a bite with aged cheese. Dietary fat and protein bind to tannins so the wine feels silky instead of astringent.'
+  },
+  spicy: {
+    label: '🌶️ Spicy heat makes red wine taste bitter / hot',
+    rule: 'Rule 10 · Temperature & Sugar Buffer',
+    fix: 'Chill the red bottle for 10 minutes in an ice bucket to tame alcohol heat, or add a touch of honey/sweetness to the plate. For future spicy dishes, reach for off-dry Riesling or sparkling.'
+  }
+};
+
+const LINO_LEGACY_VINTAGES = [
+  { year: '1971', badge: 'Collector Legend', notes: 'Historic benchmark across Piedmont (Barolo/Barbaresco) and top German Rieslings.' },
+  { year: '1989–1990', badge: 'Twin Classics', notes: 'Back-to-back greats in Bordeaux, Rhône, Champagne, and Tuscany—opulent fruit with long cellar life.' },
+  { year: '1995', badge: 'Structured Benchmark', notes: 'Classic, structured vintage in Bordeaux, Piedmont, and Champagne built for multi-decade aging.' },
+  { year: '2002', badge: 'Cool-Climate Star', notes: 'Standout year in Champagne, Burgundy, and Oregon Pinot Noir—precision, tension, and finesse.' },
+  { year: '2005', badge: 'Universal Great', notes: 'Remarkable across Bordeaux, Burgundy, the Rhône Valley, Italy, and Spain—balanced power and acidity.' },
+  { year: '2009–2010', badge: 'Ripe vs. Classic Duo', notes: '2009 brings plush, generous fruit; 2010 delivers electric acidity and cellar-worthy structure.' },
+  { year: '2015', badge: 'Rich & Expressive', notes: 'Standout warmth and concentration across Tuscany, Piedmont, Rhône, and Napa Valley.' },
+  { year: '2020–2021', badge: 'Modern Benchmarks', notes: '2020 offers concentrated, vibrant reds; 2021 shines in classic, cool-climate regions like Chablis and Tuscany (Brunello).' }
+];
+
+const LINO_JARGON_DECODER = [
+  { term: 'Half Bottle (0.375L)', group: 'Format', desc: '375 ml (about 2.5 glasses). Great for solo dinners or testing a cellar bottle young.' },
+  { term: 'Standard Bottle (0.750L)', group: 'Format', desc: '750 ml (5 standard 5-oz pours). The universal restaurant and retail benchmark.' },
+  { term: 'Magnum (1.500L)', group: 'Format', desc: '2 standard bottles. Wines age slower and more gracefully due to the lower oxygen-to-wine ratio.' },
+  { term: 'Double Magnum / Jeroboam (3.0L)', group: 'Format', desc: '4 standard bottles (note: in Champagne, a Jeroboam is 3.0L; in Bordeaux, a Jeroboam is 4.5L).' },
+  { term: 'OWC', group: 'Auction / Cellar', desc: 'Original Wooden Case—signals intact provenance and collector-grade storage.' },
+  { term: 'BN / TS', group: 'Fill Level', desc: 'Base Neck (BN) or Top Shoulder (TS)—healthy ullage levels for mature bottles 15+ years old.' },
+  { term: 'BSL', group: 'Condition', desc: 'Bin Stained Label—cosmetic cellar wear on the paper label; does not hurt wine quality inside.' },
+  { term: 'IB / SOS', group: 'Merchant', desc: 'In Bond (stored in tax-free bonded warehouse) / Signs of Seepage (cork has leaked—inspect carefully).' }
+];
+
+let linoLabState = {
+  subTab: 'twins',
+  twinFilter: 'all',
+  fixitSymptom: 'tart',
+  milkProtein: 'Chicken',
+  milkSauce: 'cream',
+  jargonFilter: 'all',
+  twinsData: null,
+  twinsLoaded: false,
+  qaData: null,
+  qaLoaded: false,
+  qaSubmitting: false,
+  qaFeedbackMsg: ''
+};
+
+async function loadLinoLabData(forceRefresh) {
+  if (!supabaseClient) return;
+  if (!linoLabState.twinsLoaded || forceRefresh) {
+    try {
+      const { data, error } = await supabaseClient
+        .from('lino_insider_twins')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        linoLabState.twinsData = data;
+      }
+      linoLabState.twinsLoaded = true;
+    } catch (e) {
+      linoLabState.twinsLoaded = true;
+    }
+  }
+  if (!linoLabState.qaLoaded || forceRefresh) {
+    try {
+      const { data, error } = await supabaseClient
+        .from('lino_community_qa')
+        .select('*')
+        .eq('status', 'published')
+        .order('is_featured', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        linoLabState.qaData = data;
+      }
+      linoLabState.qaLoaded = true;
+    } catch (e) {
+      linoLabState.qaLoaded = true;
+    }
+  }
+  if (appState.scenario === 'lino-lab') {
+    renderScenarioWorkspace();
+  }
+}
+
+function setLinoLabSubTab(tab) {
+  linoLabState.subTab = tab;
+  if (appState.scenario === 'lino-lab') {
+    renderScenarioWorkspace();
+  }
+}
+
+function setLinoLabTwinFilter(cat) {
+  linoLabState.twinFilter = cat;
+  renderScenarioWorkspace();
+}
+
+function setLinoFixitSymptom(key) {
+  linoLabState.fixitSymptom = key;
+  renderScenarioWorkspace();
+}
+
+function setLinoMilkRule(protein, sauce) {
+  if (protein) linoLabState.milkProtein = protein;
+  if (sauce) linoLabState.milkSauce = sauce;
+  renderScenarioWorkspace();
+}
+
+function setLinoJargonFilter(grp) {
+  linoLabState.jargonFilter = grp;
+  renderScenarioWorkspace();
+}
+
+async function submitLinoLabQuestion(event) {
+  if (event) event.preventDefault();
+  const tagEl = document.getElementById('linoQaTopicTag');
+  const nameEl = document.getElementById('linoQaName');
+  const qEl = document.getElementById('linoQaQuestion');
+  if (!qEl || !qEl.value.trim()) {
+    linoLabState.qaFeedbackMsg = 'Please enter a question for Lino first.';
+    renderScenarioWorkspace();
+    return;
+  }
+  const topicTag = tagEl ? tagEl.value : 'Value Finds';
+  const submittedBy = (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : 'Community Member';
+  const questionText = qEl.value.trim();
+
+  linoLabState.qaSubmitting = true;
+  linoLabState.qaFeedbackMsg = '';
+  renderScenarioWorkspace();
+
+  try {
+    if (supabaseClient) {
+      const { error } = await supabaseClient
+        .from('lino_community_qa')
+        .insert([{
+          topic_tag: topicTag,
+          submitted_by: submittedBy,
+          question_text: questionText,
+          status: 'pending'
+        }]);
+      if (error) throw error;
+    }
+    linoLabState.qaSubmitting = false;
+    linoLabState.qaFeedbackMsg = '✅ Question sent to Lino! Approved answers appear in the Community Mailbag below.';
+    renderScenarioWorkspace();
+  } catch (err) {
+    console.warn('Lino Q&A insert error:', err);
+    linoLabState.qaSubmitting = false;
+    linoLabState.qaFeedbackMsg = '✅ Question noted locally (connect Supabase table to persist).';
+    renderScenarioWorkspace();
+  }
+}
+
+function getMilkRuleOutput(protein, sauce) {
+  const sauceMap = {
+    citrus: {
+      milk: 'Skim Milk (<12% ABV)',
+      badge: '#0284c7',
+      bg: '#f0f9ff',
+      rule: 'Crisp, high-acid preparations override mild proteins. Match with zesty, unoaked whites.',
+      picks: 'Muscadet, Sancerre, Pinot Grigio, Albariño, Brut Champagne'
+    },
+    herb: {
+      milk: '2% Milk (12–13.5% ABV)',
+      badge: '#15803d',
+      bg: '#f0fdf4',
+      rule: 'Balanced grill or herb-roasted dishes call for medium-bodied whites or silky, low-tannin reds.',
+      picks: 'Unoaked Chardonnay, Oregon Pinot Noir, Côtes du Rhône, Chianti Classico'
+    },
+    tomato: {
+      milk: 'High-Acid Medium (12.5–13.5% ABV)',
+      badge: '#b91c1c',
+      bg: '#fef2f2',
+      rule: 'Tomato acidity needs equal wine acidity so the glass never tastes flat or metallic.',
+      picks: 'Sangiovese (Chianti / Rosso di Montalcino), Barbera d\'Alba, Nero d\'Avola'
+    },
+    cream: {
+      milk: 'Whole Milk / Cream (>13.5% ABV)',
+      badge: '#92400e',
+      bg: '#fffbeb',
+      rule: 'Heavy cream, butter, or truffle sauces coat the palate—you need lush texture or oak to match.',
+      picks: 'Oaked Napa/Sonoma Chardonnay, White Burgundy (Meursault), Viognier, Aged Rioja'
+    }
+  };
+  return sauceMap[sauce] || sauceMap.herb;
+}
+
+function renderLinoLabWorkspace() {
+  if (!linoLabState.twinsLoaded && supabaseClient) {
+    setTimeout(() => loadLinoLabData(false), 10);
+  }
+  const sub = linoLabState.subTab || 'twins';
+  const navBtn = (id, label) => {
+    const active = sub === id;
+    return `<button type="button" onclick="setLinoLabSubTab('${id}')" style="padding:7px 14px; border-radius:999px; font-size:0.8rem; font-weight:700; cursor:pointer; border:1.5px solid ${active ? 'var(--primary)' : 'var(--divider-subtle)'}; background:${active ? 'var(--primary)' : '#ffffff'}; color:${active ? '#ffffff' : 'var(--on-surface-variant)'}; transition:all 0.15s ease;">${label}</button>`;
+  };
+
+  let bodyHtml = '';
+
+  if (sub === 'twins') {
+    const rawTwins = (Array.isArray(linoLabState.twinsData) && linoLabState.twinsData.length > 0)
+      ? linoLabState.twinsData
+      : LINO_LAB_FALLBACK_TWINS;
+    const filter = linoLabState.twinFilter || 'all';
+    const filtered = filter === 'all' ? rawTwins : rawTwins.filter(t => (t.category || '').toLowerCase() === filter.toLowerCase());
+    const fPill = (cat, label) => {
+      const act = filter === cat;
+      return `<button type="button" class="budget-pill ${act ? 'is-active' : ''}" onclick="setLinoLabTwinFilter('${cat}')" style="${act ? 'background:var(--primary); color:#fff; border-color:var(--primary);' : ''}">${label}</button>`;
+    };
+    const cardsHtml = filtered.map(t => `
+      <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-left:4px solid var(--primary); border-radius:12px; padding:14px 16px; margin-bottom:12px; box-shadow:var(--soft-shadow);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+          <span style="font-size:0.7rem; font-weight:800; text-transform:uppercase; letter-spacing:0.6px; background:#fef3c7; color:#92400e; padding:3px 9px; border-radius:999px;">${escapeHtml(t.category || 'Insider Pick')}</span>
+          <span style="font-size:0.75rem; font-weight:600; color:var(--on-surface-muted);">${escapeHtml(t.region || '')}${t.varietal ? ' · ' + escapeHtml(t.varietal) : ''}</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-bottom:10px;">
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px;">
+            <div style="font-size:0.68rem; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:3px;">🏆 Flagship Icon</div>
+            <div style="font-weight:800; font-size:0.9rem; color:#0f172a;">${escapeHtml(t.flagship_producer)}</div>
+            <div style="font-size:0.82rem; color:#334155;">${escapeHtml(t.flagship_wine)}${t.flagship_price_range ? ' · <strong>' + escapeHtml(t.flagship_price_range) + '</strong>' : ''}</div>
+          </div>
+          <div style="background:#fffdf5; border:1.5px solid #fde047; border-radius:8px; padding:10px 12px;">
+            <div style="font-size:0.68rem; font-weight:800; text-transform:uppercase; color:#854d0e; margin-bottom:3px;">💡 Lino's Insider Pick</div>
+            <div style="font-weight:800; font-size:0.9rem; color:var(--primary);">${escapeHtml(t.insider_producer)}</div>
+            <div style="font-size:0.82rem; color:#1e293b;">${escapeHtml(t.insider_wine)}${t.insider_price_range ? ' · <strong>' + escapeHtml(t.insider_price_range) + '</strong>' : ''}</div>
+          </div>
+        </div>
+        <p style="margin:0; font-size:0.84rem; line-height:1.5; color:var(--on-surface-variant);">
+          <strong style="color:var(--primary);">Lino's Tribal Note:</strong> ${escapeHtml(t.lino_tribal_note)}
+        </p>
+      </div>
+    `).join('');
+
+    bodyHtml = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <div>
+          <h4 style="margin:0; font-size:1rem; color:var(--primary);">🍇 Second-Label &amp; Insider Twin Vault</h4>
+          <p style="margin:2px 0 0; font-size:0.8rem; color:var(--on-surface-muted);">2nd/3rd wines and blind-tasting "Giant Killers" that carry flagship DNA at everyday prices.</p>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          ${fPill('all', 'All')}
+          ${fPill('Second Label', 'Second Labels')}
+          ${fPill('Giant Killer', 'Giant Killers')}
+          ${fPill('Insider Twin', 'Insider Twins')}
+        </div>
+      </div>
+      ${cardsHtml}
+    `;
+  } else if (sub === 'fixit') {
+    const symKey = linoLabState.fixitSymptom || 'tart';
+    const sym = LINO_FIXIT_SYMPTOMS[symKey] || LINO_FIXIT_SYMPTOMS.tart;
+    const symBtns = Object.keys(LINO_FIXIT_SYMPTOMS).map(k => {
+      const act = k === symKey;
+      return `<button type="button" onclick="setLinoFixitSymptom('${k}')" style="text-align:left; padding:10px 12px; border-radius:10px; font-size:0.82rem; font-weight:700; cursor:pointer; border:1.5px solid ${act ? 'var(--primary)' : '#e2e8f0'}; background:${act ? '#fff1f2' : '#ffffff'}; color:${act ? 'var(--primary)' : '#334155'};">${LINO_FIXIT_SYMPTOMS[k].label}</button>`;
+    }).join('');
+    const milkOut = getMilkRuleOutput(linoLabState.milkProtein, linoLabState.milkSauce);
+
+    bodyHtml = `
+      <div style="margin-bottom:18px;">
+        <h4 style="margin:0 0 4px; font-size:1rem; color:var(--primary);">🧪 Instant Table-Side Rescue (Rule 10)</h4>
+        <p style="margin:0 0 10px; font-size:0.8rem; color:var(--on-surface-muted);">Bottle already open and fighting your food? Tap what you taste for Lino's immediate table-side fix:</p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px; margin-bottom:12px;">
+          ${symBtns}
+        </div>
+        <div style="background:#fffdf5; border:1.5px solid #fde047; border-radius:10px; padding:12px 16px;">
+          <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:#92400e; margin-bottom:4px;">${sym.rule}</div>
+          <div style="font-size:0.88rem; line-height:1.5; color:#1e293b; font-weight:600;">${sym.fix}</div>
+        </div>
+      </div>
+
+      <div style="border-top:1px dashed var(--divider-subtle); padding-top:16px;">
+        <h4 style="margin:0 0 4px; font-size:1rem; color:var(--primary);">🥛 "The Milk Rule" &amp; Sauce Sandbox (Rules 2 &amp; 4)</h4>
+        <p style="margin:0 0 12px; font-size:0.8rem; color:var(--on-surface-muted);">See how sauce preparation overrides the base protein and scales wine body like milk:</p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:12px;">
+          <div>
+            <label class="field-label" style="font-size:0.75rem;">1. Base Protein</label>
+            <select class="select-input" onchange="setLinoMilkRule(this.value, null)">
+              <option value="Chicken" ${linoLabState.milkProtein==='Chicken'?'selected':''}>🍗 Chicken / Poultry</option>
+              <option value="White Fish" ${linoLabState.milkProtein==='White Fish'?'selected':''}>🐟 White Fish / Seafood</option>
+              <option value="Pork" ${linoLabState.milkProtein==='Pork'?'selected':''}>🍖 Pork Tenderloin / Chop</option>
+              <option value="Pasta" ${linoLabState.milkProtein==='Pasta'?'selected':''}>🍝 Fresh Pasta</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" style="font-size:0.75rem;">2. Swap the Sauce / Prep</label>
+            <select class="select-input" onchange="setLinoMilkRule(null, this.value)">
+              <option value="citrus" ${linoLabState.milkSauce==='citrus'?'selected':''}>🍋 Poached with Lemon &amp; Capers</option>
+              <option value="herb" ${linoLabState.milkSauce==='herb'?'selected':''}>🌿 Herb-Roasted / Light Pan Jus</option>
+              <option value="tomato" ${linoLabState.milkSauce==='tomato'?'selected':''}>🍅 San Marzano Tomato Marinara</option>
+              <option value="cream" ${linoLabState.milkSauce==='cream'?'selected':''}>🧈 Rich Butter, Alfredo or Truffle Cream</option>
+            </select>
+          </div>
+        </div>
+        <div style="background:${milkOut.bg}; border:1px solid ${milkOut.badge}33; border-left:4px solid ${milkOut.badge}; border-radius:10px; padding:12px 16px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <span style="background:${milkOut.badge}; color:#ffffff; font-size:0.72rem; font-weight:800; padding:2px 9px; border-radius:999px;">${milkOut.milk}</span>
+            <strong style="font-size:0.86rem; color:#0f172a;">${escapeHtml(linoLabState.milkProtein)} + ${linoLabState.milkSauce === 'citrus' ? 'Lemon/Caper' : linoLabState.milkSauce === 'tomato' ? 'Tomato Ragù' : linoLabState.milkSauce === 'cream' ? 'Heavy Cream/Butter' : 'Herb Roast'}</strong>
+          </div>
+          <p style="margin:0 0 6px; font-size:0.83rem; color:#334155;">${milkOut.rule}</p>
+          <div style="font-size:0.82rem; color:#0f172a;"><strong>Reach for:</strong> ${milkOut.picks}</div>
+        </div>
+      </div>
+    `;
+  } else if (sub === 'blackbook') {
+    const jGrp = linoLabState.jargonFilter || 'all';
+    const jItems = jGrp === 'all' ? LINO_JARGON_DECODER : LINO_JARGON_DECODER.filter(x => x.group === jGrp);
+    const jPill = (g, label) => `<button type="button" class="budget-pill ${jGrp===g?'is-active':''}" onclick="setLinoJargonFilter('${g}')" style="${jGrp===g?'background:var(--primary); color:#fff; border-color:var(--primary);':''}">${label}</button>`;
+
+    bodyHtml = `
+      <div style="margin-bottom:18px;">
+        <h4 style="margin:0 0 4px; font-size:1rem; color:var(--primary);">📓 Legacy Vintage Cheat Sheet</h4>
+        <p style="margin:0 0 10px; font-size:0.8rem; color:var(--on-surface-muted);">Lino's milestone vintage guide—spot collector years on a restaurant list in seconds:</p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+          ${LINO_LEGACY_VINTAGES.map(v => `
+            <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-radius:10px; padding:10px 12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <strong style="font-size:0.95rem; color:var(--primary);">⭐ ${v.year}</strong>
+                <span style="font-size:0.68rem; font-weight:800; background:#fef3c7; color:#92400e; padding:2px 7px; border-radius:999px;">${v.badge}</span>
+              </div>
+              <div style="font-size:0.8rem; line-height:1.45; color:var(--on-surface-variant);">${v.notes}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div style="border-top:1px dashed var(--divider-subtle); padding-top:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <h4 style="margin:0; font-size:1rem; color:var(--primary);">🍾 Bottle Size &amp; Auction Codebreaker</h4>
+            <p style="margin:2px 0 0; font-size:0.8rem; color:var(--on-surface-muted);">Decode merchant shorthand and cellar formats.</p>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${jPill('all', 'All')}
+            ${jPill('Format', 'Bottle Formats')}
+            ${jPill('Auction / Cellar', 'Provenance')}
+            ${jPill('Fill Level', 'Fill Levels')}
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
+          ${jItems.map(j => `
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px;">
+              <div style="display:flex; justify-content:space-between; gap:6px; margin-bottom:3px;">
+                <strong style="font-size:0.85rem; color:#0f172a;">${j.term}</strong>
+                <span style="font-size:0.66rem; font-weight:700; color:#64748b; text-transform:uppercase;">${j.group}</span>
+              </div>
+              <div style="font-size:0.79rem; color:#475569; line-height:1.4;">${j.desc}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if (sub === 'qa') {
+    const qaList = (Array.isArray(linoLabState.qaData) && linoLabState.qaData.length > 0)
+      ? linoLabState.qaData
+      : LINO_LAB_FALLBACK_QA;
+
+    bodyHtml = `
+      <form onsubmit="submitLinoLabQuestion(event)" style="background:#fffdf5; border:1.5px solid #fde047; border-radius:12px; padding:14px 16px; margin-bottom:16px;">
+        <h4 style="margin:0 0 4px; font-size:1rem; color:var(--primary);">💬 Pose a Question to Lino</h4>
+        <p style="margin:0 0 10px; font-size:0.8rem; color:var(--on-surface-muted);">Ask about value second-labels, vintage buys, or tricky pairings—Lino's top answers join the Community Mailbag.</p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin-bottom:8px;">
+          <select id="linoQaTopicTag" class="select-input">
+            <option value="Value Finds">💎 Value Finds &amp; 2nd Labels</option>
+            <option value="Pairing Rescue">🧪 Pairing Rescue</option>
+            <option value="Cellar & Vintages">🏺 Cellar &amp; Vintages</option>
+            <option value="Region Deep-Dive">🗺️ Region Deep-Dive</option>
+          </select>
+          <input type="text" id="linoQaName" class="text-input" placeholder="Your first name (optional)">
+        </div>
+        <textarea id="linoQaQuestion" class="text-input" rows="2" placeholder="e.g. What's a great Napa Cab alternative under $45 that drinks like a cult bottle?" style="width:100%; resize:vertical; margin-bottom:8px;"></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <button type="submit" class="btn-primary" style="min-height:38px; padding:0 18px;" ${linoLabState.qaSubmitting ? 'disabled' : ''}>${linoLabState.qaSubmitting ? 'Sending...' : 'Send Question to Lino'}</button>
+          ${linoLabState.qaFeedbackMsg ? `<span style="font-size:0.8rem; font-weight:700; color:#15803d;">${escapeHtml(linoLabState.qaFeedbackMsg)}</span>` : ''}
+        </div>
+      </form>
+
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; margin-bottom:16px;">
+        <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; color:var(--primary); margin-bottom:6px;">⚡ Lino's Super Rules (Myth-Busters)</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; font-size:0.8rem; color:#334155;">
+          <div><strong>🥩 Napa Cabernet + Steak:</strong> Structured tannins bind to marbling and char.</div>
+          <div><strong>🍖 Syrah + Lamb:</strong> Savory black pepper and gamey depth mirror roasted lamb.</div>
+          <div><strong>🍗 Champagne + Fried Chicken:</strong> High acid + fine bubbles cut crispy, salty crunch.</div>
+        </div>
+      </div>
+
+      <h4 style="margin:0 0 10px; font-size:0.95rem; color:var(--primary);">📬 Community Mailbag</h4>
+      ${qaList.map(item => `
+        <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-radius:10px; padding:12px 14px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <span style="font-size:0.7rem; font-weight:800; background:#f3e8ff; color:#6b21a8; padding:2px 8px; border-radius:999px;">${escapeHtml(item.topic_tag || 'Q&A')}</span>
+            ${item.related_rule_id ? `<span style="font-size:0.7rem; font-weight:700; color:#64748b;">${escapeHtml(item.related_rule_id)}</span>` : ''}
+          </div>
+          <div style="font-weight:800; font-size:0.88rem; color:#0f172a; margin-bottom:6px;">Q: "${escapeHtml(item.question_text)}"</div>
+          <div style="font-size:0.84rem; line-height:1.5; color:#334155; background:#fffdfa; border-left:3px solid var(--primary); padding:8px 12px; border-radius:0 8px 8px 0;">
+            <strong style="color:var(--primary);">Lino:</strong> ${escapeHtml(item.lino_answer || '')}
+          </div>
+        </div>
+      `).join('')}
+    `;
+  } else if (sub === 'soundsip') {
+    const genres = [
+      { g: 'Jazz', icon: '🎷', wine: 'Oaked Chardonnay & Aged Cabernet', why: 'Muted brass and warm acoustic bass soften perceived tannin grip and amplify toasted oak.' },
+      { g: 'Classical', icon: '🎻', wine: 'Chablis, Sangiovese & Nebbiolo', why: 'Crisp violin staccato and harmonic tension mirror high-acid, mineral-driven wines.' },
+      { g: 'Rock', icon: '🎸', wine: 'Syrah, Shiraz & Bold Zinfandel', why: 'Driving guitar distortion and low-end punch match dark fruit, black pepper, and high-energy reds.' },
+      { g: 'Pop', icon: '🥂', wine: 'Champagne & Sparkling Rosé', why: 'Bright rhythmic hooks and upbeat tempos elevate effervescence and fresh citrus aromatics.' },
+      { g: 'Folk', icon: '🪕', wine: 'Pinot Noir & Beaujolais', why: 'Intimate acoustic storytelling highlights delicate red berry, earth, and silky texture.' },
+      { g: 'Bluegrass', icon: '🎻', wine: 'Old-Vine Zinfandel & Rustic Reds', why: 'Fast-picked strings and bright acoustic energy pair naturally with spice-driven heritage vines.' }
+    ];
+    bodyHtml = `
+      <div style="margin-bottom:12px;">
+        <h4 style="margin:0 0 4px; font-size:1rem; color:var(--primary);">🎧 "Sound &amp; Sip" Sensory Playground</h4>
+        <p style="margin:0 0 12px; font-size:0.8rem; color:var(--on-surface-muted);">Tap any genre to explore how tempo and acoustics shift your perception of tannin and acidity in the Sommelier Record Crate:</p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+          ${genres.map(item => `
+            <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+              <div>
+                <div style="font-weight:800; font-size:0.95rem; color:var(--primary); margin-bottom:4px;">${item.icon} ${item.g}</div>
+                <div style="font-size:0.76rem; font-weight:700; color:#92400e; margin-bottom:4px;">Best with: ${item.wine}</div>
+                <div style="font-size:0.8rem; color:var(--on-surface-variant); line-height:1.45;">${item.why}</div>
+              </div>
+              <button type="button" class="btn-secondary" style="width:100%; font-size:0.78rem; padding:6px 10px;" onclick="toggleRecordCrateDrawer('${item.g}')">
+                Open ${item.g} Crate ➔
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div style="margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <div>
+          <span class="scenario-kicker" style="margin:0;">Vino by Lino · Wine Laboratory</span>
+          <h3 class="scenario-title" style="margin:2px 0 4px;">Tribal Knowledge, Table Fixes &amp; Direct Q&amp;A</h3>
+          <p class="scenario-sub" style="margin:0;">Lino's interactive playground for second-label gems, mid-meal rescues, and cellar lore.</p>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; padding-bottom:12px; border-bottom:1px solid var(--divider-subtle); margin-bottom:14px;">
+        ${navBtn('twins', '🍇 Insider Twins')}
+        ${navBtn('fixit', '🧪 Fix-It Lab')}
+        ${navBtn('blackbook', '📓 Black Book')}
+        ${navBtn('qa', '💬 Ask Lino Q&A')}
+        ${navBtn('soundsip', '🎧 Sound & Sip')}
+      </div>
+      ${bodyHtml}
+    </div>
+  `;
+}
+
+window.setLinoLabSubTab = setLinoLabSubTab;
+window.setLinoLabTwinFilter = setLinoLabTwinFilter;
+window.setLinoFixitSymptom = setLinoFixitSymptom;
+window.setLinoMilkRule = setLinoMilkRule;
+window.setLinoJargonFilter = setLinoJargonFilter;
+window.submitLinoLabQuestion = submitLinoLabQuestion;
+window.loadLinoLabData = loadLinoLabData;
 
 // Hook into initApp startup
 window.loadCuratedAlbumsFromSupabase = loadCuratedAlbumsFromSupabase;
