@@ -11543,8 +11543,14 @@ function getSequencedRecordCrateGenres() {
 }
 
 function toggleRecordCrateDrawer(targetGenre) {
-  recordCrateOpen = !recordCrateOpen;
   const drawer = document.getElementById('recordCrateDrawer');
+  if (!drawer) {
+    if (typeof openCrateForWineProfile === 'function') {
+      openCrateForWineProfile(targetGenre || appState.recordCrateGenre || 'Jazz');
+    }
+    return;
+  }
+  recordCrateOpen = !recordCrateOpen;
   const btn = document.getElementById('recordCrateBtn');
 
   if (drawer) {
@@ -12343,7 +12349,7 @@ function renderLinoLabWorkspace() {
                 <div style="font-size:0.76rem; font-weight:700; color:#92400e; margin-bottom:4px;">Best with: ${item.wine}</div>
                 <div style="font-size:0.8rem; color:var(--on-surface-variant); line-height:1.45;">${item.why}</div>
               </div>
-              <button type="button" class="btn-secondary" style="width:100%; font-size:0.78rem; padding:6px 10px;" onclick="toggleRecordCrateDrawer('${item.g}')">
+              <button type="button" class="btn-secondary" style="width:100%; font-size:0.78rem; padding:6px 10px;" onclick="openCrateForWineProfile('${item.g}')">
                 Open ${item.g} Crate ➔
               </button>
             </div>
@@ -12384,6 +12390,7 @@ window.loadLinoLabData = loadLinoLabData;
 
 // Hook into initApp startup
 window.loadCuratedAlbumsFromSupabase = loadCuratedAlbumsFromSupabase;
+window.openCrateForWineProfile = openCrateForWineProfile;
 window.toggleRecordCrateDrawer = toggleRecordCrateDrawer;
 window.toggleRecordCrateExpansion = toggleRecordCrateExpansion;
 window.selectRecordCrateGenre = selectRecordCrateGenre;
