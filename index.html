@@ -11989,6 +11989,8 @@ let linoLabState = {
   milkProtein: 'Chicken',
   milkSauce: 'cream',
   jargonFilter: 'all',
+  qaSearchQuery: '',
+  qaTopicFilter: 'all',
   twinsData: null,
   twinsLoaded: false,
   qaData: null,
@@ -12060,6 +12062,91 @@ function setLinoMilkRule(protein, sauce) {
 
 function setLinoJargonFilter(grp) {
   linoLabState.jargonFilter = grp;
+  renderScenarioWorkspace();
+}
+
+function getFilteredLinoQaList() {
+  const qaList = (Array.isArray(linoLabState.qaData) && linoLabState.qaData.length > 0)
+    ? linoLabState.qaData
+    : LINO_LAB_FALLBACK_QA;
+  const topicFilter = linoLabState.qaTopicFilter || 'all';
+  const rawQuery = (linoLabState.qaSearchQuery || '').trim().toLowerCase();
+  const terms = rawQuery ? rawQuery.split(/\s+/).filter(Boolean) : [];
+
+  return qaList.filter(item => {
+    if (topicFilter !== 'all' && (item.topic_tag || '').toLowerCase() !== topicFilter.toLowerCase()) {
+      return false;
+    }
+    if (terms.length === 0) return true;
+    const haystack = [
+      item.question_text || '',
+      item.lino_answer || '',
+      item.topic_tag || '',
+      item.related_rule_id || ''
+    ].join(' ').toLowerCase();
+    return terms.every(t => haystack.includes(t));
+  });
+}
+
+function renderLinoQaMailbagCardsHtml(filteredList, totalCount) {
+  if (!filteredList || filteredList.length === 0) {
+    return `
+      <div style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; padding:20px 16px; text-align:center; color:#475569;">
+        <div style="font-size:1.25rem; margin-bottom:6px;">🔍</div>
+        <div style="font-weight:700; font-size:0.9rem; color:#0f172a; margin-bottom:4px;">No matching questions found</div>
+        <div style="font-size:0.8rem; margin-bottom:10px;">Try a different keyword (like <em>Cabernet</em>, <em>champagne</em>, <em>oaked</em>, or <em>OWC</em>) or clear your filters.</div>
+        <button type="button" class="btn-secondary" style="font-size:0.78rem; padding:6px 14px;" onclick="clearLinoQaSearch()">Clear Search &amp; Filters</button>
+      </div>
+    `;
+  }
+  return filteredList.map(item => `
+    <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-radius:10px; padding:12px 14px; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <span style="font-size:0.7rem; font-weight:800; background:#f3e8ff; color:#6b21a8; padding:2px 8px; border-radius:999px;">${escapeHtml(item.topic_tag || 'Q&A')}</span>
+        ${item.related_rule_id ? `<span style="font-size:0.7rem; font-weight:700; color:#64748b;">${escapeHtml(item.related_rule_id)}</span>` : ''}
+      </div>
+      <div style="font-weight:800; font-size:0.88rem; color:#0f172a; margin-bottom:6px;">Q: "${escapeHtml(item.question_text)}"</div>
+      <div style="font-size:0.84rem; line-height:1.5; color:#334155; background:#fffdfa; border-left:3px solid var(--primary); padding:8px 12px; border-radius:0 8px 8px 0;">
+        <strong style="color:var(--primary);">Lino:</strong> ${escapeHtml(item.lino_answer || '')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateLinoQaMailbagDom() {
+  const totalList = (Array.isArray(linoLabState.qaData) && linoLabState.qaData.length > 0)
+    ? linoLabState.qaData
+    : LINO_LAB_FALLBACK_QA;
+  const filtered = getFilteredLinoQaList();
+  const listEl = document.getElementById('linoQaMailbagList');
+  const countEl = document.getElementById('linoQaResultCount');
+  const clearBtn = document.getElementById('linoQaClearBtn');
+  if (listEl) {
+    listEl.innerHTML = renderLinoQaMailbagCardsHtml(filtered, totalList.length);
+  }
+  if (countEl) {
+    countEl.textContent = filtered.length === totalList.length
+      ? `${totalList.length} ${totalList.length === 1 ? 'entry' : 'entries'}`
+      : `Showing ${filtered.length} of ${totalList.length}`;
+  }
+  if (clearBtn) {
+    clearBtn.style.display = (linoLabState.qaSearchQuery || '').trim() ? 'inline-flex' : 'none';
+  }
+}
+
+function setLinoQaSearchQuery(val) {
+  linoLabState.qaSearchQuery = val || '';
+  updateLinoQaMailbagDom();
+}
+
+function setLinoQaTopicFilter(topic) {
+  linoLabState.qaTopicFilter = topic || 'all';
+  renderScenarioWorkspace();
+}
+
+function clearLinoQaSearch() {
+  linoLabState.qaSearchQuery = '';
+  linoLabState.qaTopicFilter = 'all';
   renderScenarioWorkspace();
 }
 
@@ -12306,6 +12393,17 @@ function renderLinoLabWorkspace() {
     const qaList = (Array.isArray(linoLabState.qaData) && linoLabState.qaData.length > 0)
       ? linoLabState.qaData
       : LINO_LAB_FALLBACK_QA;
+    const filteredQa = getFilteredLinoQaList();
+    const activeTopic = linoLabState.qaTopicFilter || 'all';
+    const topicOptions = ['all', 'Pairing Rescue', 'Value Finds', 'Cellar & Vintages', 'Region Deep-Dive'];
+    const topicPillsHtml = topicOptions.map(t => {
+      const active = activeTopic === t;
+      const label = t === 'all' ? 'All Topics' : t;
+      return `<button type="button" onclick="setLinoQaTopicFilter('${escapeHtml(t)}')" style="padding:5px 11px; border-radius:999px; font-size:0.74rem; font-weight:700; cursor:pointer; border:1px solid ${active ? 'var(--primary)' : '#cbd5e1'}; background:${active ? 'var(--primary)' : '#ffffff'}; color:${active ? '#ffffff' : '#475569'};">${escapeHtml(label)}</button>`;
+    }).join('');
+    const countLabel = filteredQa.length === qaList.length
+      ? `${qaList.length} ${qaList.length === 1 ? 'entry' : 'entries'}`
+      : `Showing ${filteredQa.length} of ${qaList.length}`;
 
     bodyHtml = `
       <form onsubmit="submitLinoLabQuestion(event)" style="background:#fffdf5; border:1.5px solid #fde047; border-radius:12px; padding:14px 16px; margin-bottom:16px;">
@@ -12336,19 +12434,24 @@ function renderLinoLabWorkspace() {
         </div>
       </div>
 
-      <h4 style="margin:0 0 10px; font-size:0.95rem; color:var(--primary);">📬 Community Mailbag</h4>
-      ${qaList.map(item => `
-        <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-radius:10px; padding:12px 14px; margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-            <span style="font-size:0.7rem; font-weight:800; background:#f3e8ff; color:#6b21a8; padding:2px 8px; border-radius:999px;">${escapeHtml(item.topic_tag || 'Q&A')}</span>
-            ${item.related_rule_id ? `<span style="font-size:0.7rem; font-weight:700; color:#64748b;">${escapeHtml(item.related_rule_id)}</span>` : ''}
-          </div>
-          <div style="font-weight:800; font-size:0.88rem; color:#0f172a; margin-bottom:6px;">Q: "${escapeHtml(item.question_text)}"</div>
-          <div style="font-size:0.84rem; line-height:1.5; color:#334155; background:#fffdfa; border-left:3px solid var(--primary); padding:8px 12px; border-radius:0 8px 8px 0;">
-            <strong style="color:var(--primary);">Lino:</strong> ${escapeHtml(item.lino_answer || '')}
-          </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h4 style="margin:0; font-size:0.95rem; color:var(--primary);">📬 Community Mailbag</h4>
+        <span id="linoQaResultCount" style="font-size:0.76rem; font-weight:700; color:#64748b;">${escapeHtml(countLabel)}</span>
+      </div>
+
+      <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-radius:10px; padding:10px 12px; margin-bottom:12px;">
+        <div style="position:relative; display:flex; align-items:center; gap:6px; margin-bottom:8px;">
+          <input type="search" id="linoQaSearchInput" class="text-input" value="${escapeHtml(linoLabState.qaSearchQuery || '')}" oninput="setLinoQaSearchQuery(this.value)" placeholder="🔍 Search Q&amp;A by wine, food, rule, or keyword (e.g. Cabernet, spicy, OWC, salmon)..." aria-label="Search Community Mailbag" style="width:100%; padding-right:64px; font-size:0.84rem;" />
+          <button type="button" id="linoQaClearBtn" onclick="clearLinoQaSearch()" style="display:${(linoLabState.qaSearchQuery || '').trim() ? 'inline-flex' : 'none'}; position:absolute; right:8px; align-items:center; justify-content:center; padding:3px 9px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; color:#475569; font-size:0.72rem; font-weight:700; cursor:pointer;">Clear</button>
         </div>
-      `).join('')}
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          ${topicPillsHtml}
+        </div>
+      </div>
+
+      <div id="linoQaMailbagList">
+        ${renderLinoQaMailbagCardsHtml(filteredQa, qaList.length)}
+      </div>
     `;
   } else if (sub === 'soundsip') {
     const genres = [
@@ -12407,6 +12510,9 @@ window.setLinoLabTwinFilter = setLinoLabTwinFilter;
 window.setLinoFixitSymptom = setLinoFixitSymptom;
 window.setLinoMilkRule = setLinoMilkRule;
 window.setLinoJargonFilter = setLinoJargonFilter;
+window.setLinoQaSearchQuery = setLinoQaSearchQuery;
+window.setLinoQaTopicFilter = setLinoQaTopicFilter;
+window.clearLinoQaSearch = clearLinoQaSearch;
 window.submitLinoLabQuestion = submitLinoLabQuestion;
 window.loadLinoLabData = loadLinoLabData;
 
