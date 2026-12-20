@@ -9857,10 +9857,14 @@ function executeGeneralPairing() {
     renderScenarioWorkspace();
     saveState();
 
-    const gridEl = document.getElementById('bottlesGrid');
-    if (gridEl && typeof gridEl.scrollIntoView === 'function') {
-      gridEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    setTimeout(() => {
+      const targetEl = (window.innerWidth < 760)
+        ? (document.getElementById('generalPairingResultContainer') || document.getElementById('bottlesGrid'))
+        : document.getElementById('bottlesGrid');
+      if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
     return;
   }
 
@@ -10154,11 +10158,15 @@ function executeGeneralPairing() {
   renderScenarioWorkspace();
   saveState();
 
-  // Smooth scroll down to bottle cards
-  const gridEl = document.getElementById('bottlesGrid');
-  if (gridEl && typeof gridEl.scrollIntoView === 'function') {
-    gridEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  // On phone, scroll to the Sommelier Pairing section first; on wider screens, scroll to bottle cards
+  setTimeout(() => {
+    const targetEl = (window.innerWidth < 760)
+      ? (document.getElementById('generalPairingResultContainer') || document.getElementById('bottlesGrid'))
+      : document.getElementById('bottlesGrid');
+    if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, 60);
 }
 
 function toggleOccasionMilestoneInput(occasion) {
