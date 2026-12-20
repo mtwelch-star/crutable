@@ -9891,20 +9891,20 @@ function executeGeneralPairing() {
       recWineType = 'White';
       recGrapes = 'Italian Pinot Grigio, Gavi di Gavi (Cortese), Verdicchio, Chablis, or light Chianti Classico / Etna Rosso';
       recRegions = 'Friuli, Piedmont (Gavi), Marche, Chablis, Tuscany';
-      rationaleText = `<strong>Sommelier Pairing:</strong> Delicate Veal Scaloppini with lemon-caper reduction demands crisp, high-acid whites (Italian Pinot Grigio, Gavi di Gavi, Verdicchio, Chablis) or light, low-tannin reds. Bold tannins (Cabernet, Barolo) violently clash with lemon acidity and crush delicate veal.`;
+      rationaleText = `Delicate Veal Scaloppini with lemon-caper reduction demands crisp, high-acid whites (Italian Pinot Grigio, Gavi di Gavi, Verdicchio, Chablis) or light, low-tannin reds. Bold tannins (Cabernet, Barolo) violently clash with lemon acidity and crush delicate veal.`;
     } else if (sauce === 'red_wine' || /marsala|mushroom|ragu|reduction/i.test(typedEntree + ' ' + sauce)) {
       recWineType = 'Red';
       recGrapes = "Pinot Noir, Chianti Classico, Barbera d'Alba, Nebbiolo";
       recRegions = 'Tuscany, Piedmont, Burgundy, Willamette Valley';
-      rationaleText = `<strong>Sommelier Pairing:</strong> Tender veal in savory mushroom or marsala reductions pairs seamlessly with silky, moderate-tannin reds (Pinot Noir, Chianti Classico, Barbera) that echo earthy richness without drying the palate.`;
+      rationaleText = `Tender veal in savory mushroom or marsala reductions pairs seamlessly with silky, moderate-tannin reds (Pinot Noir, Chianti Classico, Barbera) that echo earthy richness without drying the palate.`;
     } else {
       recWineType = 'all';
       recGrapes = 'Pinot Grigio, Gavi di Gavi, Chablis, Chianti Classico, Pinot Noir';
       recRegions = 'Northern Italy (Piedmont, Friuli, Tuscany), Chablis, Burgundy';
-      rationaleText = `<strong>Sommelier Pairing:</strong> Delicate veal calls for balanced, high-acid whites or silky, low-tannin reds that respect its tender texture and gentle fats.`;
+      rationaleText = `Delicate veal calls for balanced, high-acid whites or silky, low-tannin reds that respect its tender texture and gentle fats.`;
     }
   } else if (protein === 'Poultry') {
-    recWineType = 'all'; // Poultry pairs beautifully with both silky Reds (Pinot Noir) and textured Whites (Chardonnay/Chablis)
+    recWineType = 'all';
     recGrapes = 'Pinot Noir, Gamay, Chardonnay, Chablis';
     recRegions = 'Russian River Valley, Burgundy, Willamette Valley, Chablis';
   } else if (protein === 'Seafood') {
@@ -9932,6 +9932,107 @@ function executeGeneralPairing() {
     recGrapes = 'Pinot Noir, Grenache, Chenin Blanc';
     recRegions = 'Sonoma Coast, Southern Rhône, Loire Valley';
   }
+
+  // Sauce & Preparation Override Logic (R02-MILK, R04-SAUCE, R05-ACID, R06-TANNIN, R07-SUGAR)
+  let milkTier = '2% Milk · Medium Body (12.5–13.5% ABV)';
+  let sauceLogic = 'Your cooking method and sauce set the true structural target—matching the wine’s weight to the pan preparation rather than just the raw protein.';
+  let chemSynergy = 'Balanced acidity keeps the palate refreshed between bites while moderate structure mirrors the dish’s natural umami.';
+
+  if (sauce === 'cream') {
+    if (protein === 'Seafood' || protein === 'Poultry' || protein === 'Veal') {
+      recWineType = 'White';
+      recGrapes = 'Unoaked Chardonnay, Pinot Bianco, Soave Classico, White Burgundy (Meursault / Chablis)';
+      recRegions = 'Chablis, Côte de Beaune, Alto Adige, Veneto';
+      milkTier = 'Whole Milk · Creamy Texture (13–14% ABV, Low/No New Oak)';
+      sauceLogic = 'Creamy sauces with seafood or light meat demand whites with rounded mid-palate body, while avoiding heavy new oak that can clash with delicate proteins.';
+      chemSynergy = 'Dairy fat coats the tongue; crisp underlying minerality cuts through the richness so each sip resets your palate.';
+    } else {
+      recWineType = 'Red';
+      recGrapes = "Merlot, Barbera d'Asti, Dolcetto, Pinot Noir";
+      recRegions = 'Piedmont, Bordeaux Right Bank, Sonoma Coast';
+      milkTier = 'Whole Milk · Plush Medium-Full Body (13.5%+ ABV)';
+      sauceLogic = 'Richer cream and butter reductions with heartier meats coat the palate and step up smoothly to supple, medium-bodied reds.';
+      chemSynergy = 'Creamy fat softens moderate tannins while bright red-fruit acidity slices through truffle or butter density.';
+    }
+  } else if (sauce === 'tomato') {
+    if (protein === 'Seafood') {
+      recWineType = 'White';
+      recGrapes = 'Vinho Verde, Muscadet, Verdicchio, Picpoul de Pinet, Dry Rosé';
+      recRegions = 'Loire Valley, Marche, Languedoc, Provence';
+      milkTier = 'Skim Milk · High-Acid Crisp (<12.5% ABV)';
+      sauceLogic = 'Shellfish in tomato-based red sauce needs crisp, saline, high-acid whites or dry rosés so tomato acidity doesn’t overpower delicate seafood.';
+      chemSynergy = 'R05-Acid Rule: Wine acidity must equal or exceed tomato acidity so the glass never tastes flat or metallic.';
+    } else {
+      recWineType = 'Red';
+      recGrapes = "Sangiovese (Chianti Classico / Rosso di Montalcino), Barbera d'Alba, Montepulciano d'Abruzzo";
+      recRegions = 'Tuscany, Piedmont, Abruzzo';
+      milkTier = '2% Milk · High-Acid Medium Body (12.5–13.5% ABV)';
+      sauceLogic = 'Tomato marinara and San Marzano ragù bring sharp natural acidity that requires an equally high-acid wine.';
+      chemSynergy = 'R03-Terroir & R05-Acid: Italian Sangiovese and Barbera evolved alongside tomato cuisine—their natural acidity locks into the sauce without turning metallic.';
+    }
+  } else if (sauce === 'citrus') {
+    recWineType = 'White';
+    recGrapes = 'Sancerre (Sauvignon Blanc), Chablis, Pinot Grigio, Gavi di Gavi, Albariño';
+    recRegions = 'Loire Valley, Chablis, Friuli, Piedmont, Rías Baixas';
+    milkTier = 'Skim Milk · Zesty High-Acid (<12.5% ABV)';
+    sauceLogic = 'Lemon, capers, and white wine piccata reductions override the base protein and demand zesty, unoaked, high-acid whites.';
+    chemSynergy = 'R05-Acid Rule: High-acid citrus clashes harshly with heavy oak or bold tannins; electric mineral acidity mirrors the lemon lift.';
+  } else if (sauce === 'charred') {
+    if (protein === 'Steak' || protein === 'Lamb' || protein === 'Pork') {
+      recWineType = 'Red';
+      recGrapes = 'Napa Cabernet Sauvignon, Northern Rhône Syrah, Barossa Shiraz, Malbec';
+      recRegions = 'Napa Valley, Northern Rhône, Barossa Valley, Mendoza';
+      milkTier = 'Whole Milk · Bold & Structured (14%+ ABV)';
+      sauceLogic = 'High-heat char and cracked black peppercorn crust amplify savory intensity and welcome bold, oak-aged reds.';
+      chemSynergy = 'R06-Tannin & R09-Compare: Charred protein and marbling bind directly to firm tannins, while peppery Syrah echoes cracked peppercorn.';
+    } else {
+      milkTier = '2% Milk · Smoky Medium Body (13–13.5% ABV)';
+      sauceLogic = 'Grill char introduces smoky Maillard compounds that pair best with lightly oaked whites or supple, fruit-forward reds.';
+      chemSynergy = 'Subtle oak toast and ripe dark fruit echo grill caramelization without overpowering lighter proteins.';
+    }
+  } else if (sauce === 'red_wine') {
+    recWineType = 'Red';
+    recGrapes = 'Pinot Noir, Cabernet Franc, Rioja Reserva, Brunello di Montalcino, Bordeaux';
+    recRegions = 'Burgundy, Loire Valley, Rioja, Tuscany, Bordeaux';
+    milkTier = '2% to Whole Milk · Savory Medium-Full (13–14% ABV)';
+    sauceLogic = 'Slow-simmered red wine reductions and au jus concentrate umami and savory depth—mirroring the wine in the glass.';
+    chemSynergy = 'R09-Compare (Congruent Match): Savory reduction notes echo earthy tertiary aromas and silky tannins in the wine.';
+  } else if (sauce === 'sweet_glaze') {
+    recWineType = 'all';
+    recGrapes = 'Off-Dry Riesling (Kabinett / Spätlese), Oregon Pinot Noir, Alsace Pinot Gris, Fruity Zinfandel';
+    recRegions = 'Mosel, Willamette Valley, Alsace, Dry Creek Valley';
+    milkTier = '2% Milk · Fruit-Forward / Off-Dry';
+    sauceLogic = 'Balsamic and honey-soy glazes carry noticeable sweetness that will strip fruit from bone-dry, tannic reds and make them taste sour.';
+    chemSynergy = 'R07-Sugar Rule: Matching the glaze with a touch of residual sugar or ripe, low-tannin fruit preserves balance and lifts sweet-salty umami.';
+  } else if (sauce === 'chili') {
+    recWineType = 'White';
+    recGrapes = 'Mosel Riesling (Kabinett / Spätlese), Gewürztraminer, Torrontés, Chilled Beaujolais';
+    recRegions = 'Mosel, Alsace, Salta (Argentina), Beaujolais';
+    milkTier = 'Skim Milk · Low-ABV Off-Dry (8–12% ABV)';
+    sauceLogic = 'Capsaicin heat amplifies alcohol burn and makes high-tannin reds taste bitter—lower alcohol and slight sweetness are essential.';
+    chemSynergy = 'R07-Sugar & Spice Rule: Cool, off-dry fruitiness tames chile heat while crisp acidity refreshes the palate.';
+  } else {
+    // balanced
+    if (protein === 'Steak' || protein === 'Lamb') {
+      milkTier = 'Whole Milk · Structured Full Body (13.5–14.5% ABV)';
+      sauceLogic = 'A clean pan sear lets the marbling and meat juices lead, calling for structured tannins and concentrated dark fruit.';
+      chemSynergy = 'R06-Tannin Rule: Animal fat and protein bind to grape tannins, softening astringency and unlocking velvety complexity.';
+    } else if (protein === 'Seafood') {
+      milkTier = 'Skim Milk · Crisp Mineral (<12.5% ABV)';
+      sauceLogic = 'A balanced pan sear preserves delicate ocean sweetness, best served by crisp, unoaked whites with bright salinity.';
+      chemSynergy = 'R05-Acid Rule: Laser-focused acidity acts like a squeeze of fresh lemon without masking subtle fish flavor.';
+    } else if (protein === 'Poultry' || protein === 'Pork') {
+      milkTier = '2% Milk · Versatile Medium Body (12.5–13.5% ABV)';
+      sauceLogic = 'Pan-roasted poultry and pork sit right in the middle of the Milk Rule—bridging textured whites and silky, low-tannin reds.';
+      chemSynergy = 'R02-Milk & R08-Texture: Moderate weight and lively acidity complement golden pan-seared skin without weighing down the dish.';
+    } else if (protein === 'Pasta') {
+      milkTier = '2% Milk · High-Acid Medium Body (12.5–13.5% ABV)';
+      sauceLogic = 'Pasta dishes live or die by the sauce—high-acid Italian reds or earthy Pinot Noir keep every forkful vibrant.';
+      chemSynergy = 'R03-Terroir & R05-Acid: Bright natural acidity cleanses starch and richness between bites.';
+    }
+  }
+
+  const cleanRationale = rationaleText.replace(/<[^>]+>/g, '').replace(/^Sommelier (Pairing|Structural Match):\s*/i, '');
 
   // Multi-Course Progression Logic
   let appPairing = 'Vintage Champagne or Chablis Premier Cru (R05-Acid cuts initial palate grease & sharpens appetite)';
@@ -9972,18 +10073,53 @@ function executeGeneralPairing() {
 
   appState.generalResult = true;
   appState.generalResultHtml = `
-    <div class="rationale-callout" style="border-left:4px solid var(--primary); background:var(--primary-container); padding:16px; border-radius:10px; margin-bottom:12px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:8px;">
-        <div style="font-size:0.75rem; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px;">🗣️ What to Ask Your Server or Sommelier:</div>
-        <button type="button" onclick="openGeneralServerScriptModal()" style="background:#0f172a; color:#fbbf24; border:1px solid #f59e0b; padding:5px 12px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 6px rgba(0,0,0,0.15); transition:transform 0.1s ease;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
-          <span>🗣️ Table Mode (High Contrast &amp; Phonetics)</span>
-        </button>
-      </div>
-      <div style="font-size:0.95rem; font-style:italic; font-weight:700; color:var(--on-surface); line-height:1.5; margin-bottom:12px;">"${serverScript}"</div>
+    <div class="rationale-callout" style="border:2px solid #d4af37; border-left:6px solid #722F37; background:linear-gradient(135deg, #fffdf7 0%, #fef9eb 100%); padding:18px 20px; border-radius:12px; margin-bottom:14px; box-shadow:0 6px 20px rgba(114,47,55,0.10);">
+      
+      <!-- 1. PROMINENT SOMMELIER PAIRING LOGIC & STRATEGY (TOP) -->
+      <div style="margin-bottom:16px; padding-bottom:14px; border-bottom:1.5px dashed #e6d7b9;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="background:#722F37; color:#FDE68A; font-size:0.72rem; font-weight:800; padding:4px 10px; border-radius:999px; text-transform:uppercase; letter-spacing:0.6px;">🍷 Sommelier Pairing Logic</span>
+            <span style="font-size:0.78rem; font-weight:700; color:#92400e;">${escapeHtml(displayDish)}</span>
+          </div>
+          <span style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:0.72rem; font-weight:800; padding:3px 10px; border-radius:999px;">🥛 ${escapeHtml(milkTier)}</span>
+        </div>
 
-      <!-- 4-Course Progression Blueprint Cards -->
+        <p style="margin:0 0 10px 0; font-size:0.92rem; color:#1e293b; line-height:1.55; font-weight:600;">
+          ${escapeHtml(cleanRationale)}
+        </p>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:10px;">
+          <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px;">
+            <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:#722F37; margin-bottom:3px;">🥣 Sauce &amp; Prep Mechanics</div>
+            <div style="font-size:0.81rem; color:#334155; line-height:1.45;">${escapeHtml(sauceLogic)}</div>
+          </div>
+          <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px;">
+            <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:#722F37; margin-bottom:3px;">⚗️ Palate &amp; Chemical Synergy</div>
+            <div style="font-size:0.81rem; color:#334155; line-height:1.45;">${escapeHtml(chemSynergy)}</div>
+          </div>
+        </div>
+
+        <div style="background:rgba(114,47,55,0.06); border-radius:8px; padding:8px 12px; font-size:0.82rem; color:#1e293b; display:flex; flex-wrap:wrap; gap:12px;">
+          <span><strong style="color:#722F37;">🍇 Target Varietals:</strong> ${escapeHtml(recGrapes)}</span>
+          <span><strong style="color:#722F37;">📍 Benchmark Regions:</strong> ${escapeHtml(recRegions)}</span>
+        </div>
+      </div>
+
+      <!-- 2. WHAT TO ASK YOUR SERVER OR SOMMELIER (BELOW PAIRING LOGIC) -->
+      <div style="background:#0f172a; color:#f8fafc; border:1.5px solid #d4af37; border-radius:10px; padding:14px 16px; margin-bottom:16px; box-shadow:0 4px 12px rgba(15,23,42,0.18);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+          <div style="font-size:0.76rem; font-weight:800; color:#fbbf24; text-transform:uppercase; letter-spacing:0.6px;">🗣️ What to Ask Your Server or Sommelier:</div>
+          <button type="button" onclick="openGeneralServerScriptModal()" style="background:#722F37; color:#fde68a; border:1px solid #f59e0b; padding:6px 12px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 6px rgba(0,0,0,0.25); transition:transform 0.1s ease;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
+            <span>🗣️ Table Mode (High Contrast &amp; Phonetics)</span>
+          </button>
+        </div>
+        <div style="font-size:0.95rem; font-style:italic; font-weight:600; color:#ffffff; line-height:1.55;">"${serverScript}"</div>
+      </div>
+
+      <!-- 3. 4-Course Progression Blueprint Cards -->
       <div style="font-size:0.75rem; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">🍽️ 4-Course Sommelier Pairing Blueprint:</div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:12px;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
         <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-radius:8px; padding:10px 12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
           <div style="font-size:0.7rem; font-weight:800; color:var(--primary); text-transform:uppercase;">1st: Starter / Appetizer</div>
           <div style="font-size:0.82rem; font-weight:700; color:var(--on-surface); margin:2px 0;">${appetizer || 'Artisan Starter / Crudo'}</div>
@@ -10007,10 +10143,6 @@ function executeGeneralPairing() {
           <div style="font-size:0.82rem; font-weight:700; color:var(--on-surface); margin:2px 0;">${dessert || 'Aged Cheese / Dark Chocolate'}</div>
           <div style="font-size:0.76rem; color:var(--on-surface-variant);">${dessertPairing}</div>
         </div>
-      </div>
-
-      <div style="font-size:0.8rem; color:var(--on-surface-variant); line-height:1.5; padding-top:8px; border-top:1px solid var(--divider-subtle);">
-        ${rationaleText}
       </div>
     </div>
   `;
@@ -12194,35 +12326,105 @@ async function submitLinoLabQuestion(event) {
 function getMilkRuleOutput(protein, sauce) {
   const sauceMap = {
     citrus: {
+      label: 'Lemon, Capers & Vinegar',
       milk: 'Skim Milk (<12% ABV)',
       badge: '#0284c7',
       bg: '#f0f9ff',
-      rule: 'Crisp, high-acid preparations override mild proteins. Match with zesty, unoaked whites.',
+      rule: 'Crisp, high-acid preparations override mild proteins. Match with zesty, unoaked whites whose acidity equals or exceeds the dish.',
       picks: 'Muscadet, Sancerre, Pinot Grigio, Albariño, Brut Champagne'
     },
-    herb: {
-      milk: '2% Milk (12–13.5% ABV)',
+    pesto: {
+      label: 'Primavera, Herb & Pesto',
+      milk: 'Skim to 2% Milk (Crisp / Stainless)',
       badge: '#15803d',
       bg: '#f0fdf4',
-      rule: 'Balanced grill or herb-roasted dishes call for medium-bodied whites or silky, low-tannin reds.',
-      picks: 'Unoaked Chardonnay, Oregon Pinot Noir, Côtes du Rhône, Chianti Classico'
+      rule: 'Herbaceous and vegetable-driven sauces shine with stainless-steel fermented whites or higher-acid, lighter reds.',
+      picks: 'Vernaccia, Falanghina, Soave, Vermentino, Arneis, Loire Sauvignon Blanc · Reds: Côtes du Rhône, Chianti, lighter NY/Long Island Cabernet Franc'
+    },
+    cream_light: {
+      label: 'Creamy Alfredo / Carbonara (Light Meat / Seafood)',
+      milk: '2% Milk (Unoaked Medium Body)',
+      badge: '#0d9488',
+      bg: '#f0fdfa',
+      rule: 'Creamy seafood or light-meat sauces need whites with mid-palate body, but without heavy oak that clashes with delicate proteins.',
+      picks: 'Italian Soave, Pinot Bianco, Unoaked Chardonnay'
+    },
+    cream_heavy: {
+      label: 'Creamy Sauce (Heavy Meats)',
+      milk: 'Whole Milk / Cream (Medium-Full)',
+      badge: '#92400e',
+      bg: '#fffbeb',
+      rule: 'Richer cream-based dishes with heavy meats coat the palate and step up smoothly to medium-bodied reds (or oaked Chardonnay for poultry).',
+      picks: 'Merlot, Dolcetto, Barbera d\'Asti · Or Oaked Chardonnay / Mature Pinot Noir with cream-sauce chicken'
     },
     tomato: {
+      label: 'Tomato-Based (Fresh + Basil / Garlic)',
       milk: 'High-Acid Medium (12.5–13.5% ABV)',
       badge: '#b91c1c',
       bg: '#fef2f2',
-      rule: 'Tomato acidity needs equal wine acidity so the glass never tastes flat or metallic.',
-      picks: 'Sangiovese (Chianti / Rosso di Montalcino), Barbera d\'Alba, Nero d\'Avola'
+      rule: 'Tomato acidity needs equal or higher wine acidity so the glass never tastes flat or metallic.',
+      picks: 'Whites: Northern Italian Pinot Grigio, Verdicchio, Orvieto · Reds: Sangiovese (Chianti), Nebbiolo, Dolcetto · Olive oil & garlic: Montepulciano d\'Abruzzo, Nero d\'Avola'
     },
-    cream: {
-      milk: 'Whole Milk / Cream (>13.5% ABV)',
-      badge: '#92400e',
+    seafood_red: {
+      label: 'Seafood Red Sauce (Mussels / Clams)',
+      milk: 'Skim Milk (Crisp & Saline)',
+      badge: '#0369a1',
+      bg: '#f0f9ff',
+      rule: 'Shellfish in tomato-based red sauce needs crisp, lighter, mineral whites or dry rosés to cut tomato acid without overpowering shellfish.',
+      picks: 'Vinho Verde, Muscadet, Verdicchio, Picpoul de Pinet, Dry Italian or French Rosé'
+    },
+    seafood_butter: {
+      label: 'Light Butter Sauce (Lobster / Crab)',
+      milk: '2% to Whole Milk (Rich White)',
+      badge: '#b45309',
       bg: '#fffbeb',
-      rule: 'Heavy cream, butter, or truffle sauces coat the palate—you need lush texture or oak to match.',
-      picks: 'Oaked Napa/Sonoma Chardonnay, White Burgundy (Meursault), Viognier, Aged Rioja'
+      rule: 'Sweet shellfish in drawn or light butter sauce calls for supple, textural whites with rounded weight.',
+      picks: 'Viognier, White Burgundy, White Bordeaux'
+    },
+    meat: {
+      label: 'Meat Sauce (Bolognese / Sausage)',
+      milk: 'Whole Milk / Full Red (>13.5% ABV)',
+      badge: '#7f1d1d',
+      bg: '#fef2f2',
+      rule: 'Rich meat, sausage, and ragù sauces have the fat and protein to bind structural tannins and unlock dark fruit.',
+      picks: 'Sicilian & Puglian Reds (Primitivo), Tuscan Blends, Barolo, Barbaresco, Malbec'
+    },
+    mushroom: {
+      label: 'Earthy Mushroom Sauce',
+      milk: '2% Milk (Earthy / Savory)',
+      badge: '#57534e',
+      bg: '#fafaf9',
+      rule: 'Earthy umami in mushroom sauces echoes savory, spice-driven whites and earthy, medium-to-structured reds.',
+      picks: 'Whites: Riesling, Gewürztraminer, Chenin Blanc · Reds: Cabernet Franc, Gamay, Barolo, Oregon Pinot Noir'
+    },
+    spicy: {
+      label: 'Spicy / Chile-Heat Sauce',
+      milk: 'Skim Milk (Low ABV & Fruity)',
+      badge: '#ea580c',
+      bg: '#fff7ed',
+      rule: 'High alcohol (14%+) amplifies chile heat and burns the palate. Choose fruity, lower-alcohol wines to cool the spice.',
+      picks: 'Riesling, Gewürztraminer, Torrontés · Reds: Zinfandel, Valpolicella Ripasso, chilled Beaujolais'
+    },
+    teriyaki: {
+      label: 'Sweet-Salty Teriyaki Glaze',
+      milk: '2% Milk (Fruit-Forward / Off-Dry)',
+      badge: '#7c3aed',
+      bg: '#f5f3ff',
+      rule: 'Teriyaki combines salt and residual sugar—dry, high-tannin wines turn sour, so match with fruit-forward reds or off-dry/Alsace whites.',
+      picks: 'Pinot Noir, Fruity Malbec, Zinfandel · Whites: Riesling, Alsace Pinot Gris, Alsace Pinot Blanc'
+    },
+    gravy: {
+      label: 'Traditional Brown Gravy',
+      milk: '2% to Whole Milk (Savory / Bubbles)',
+      badge: '#78350f',
+      bg: '#fefce8',
+      rule: 'Savory roasted pan drippings pair effortlessly with supple light-to-medium reds, rich whites, or palate-cleansing Brut Champagne.',
+      picks: 'Pinot Noir, Côtes du Rhône, Fruity Zinfandel · Whites/Sparkling: Oaky Chardonnay, Gavi di Gavi, Brut Champagne'
     }
   };
-  return sauceMap[sauce] || sauceMap.herb;
+  if (sauce === 'herb') return sauceMap.pesto;
+  if (sauce === 'cream') return sauceMap.cream_heavy;
+  return sauceMap[sauce] || sauceMap.pesto;
 }
 
 function renderLinoLabWorkspace() {
@@ -12317,7 +12519,9 @@ function renderLinoLabWorkspace() {
             <select class="select-input" onchange="setLinoMilkRule(this.value, null)">
               <option value="Chicken" ${linoLabState.milkProtein==='Chicken'?'selected':''}>🍗 Chicken / Poultry</option>
               <option value="White Fish" ${linoLabState.milkProtein==='White Fish'?'selected':''}>🐟 White Fish / Seafood</option>
+              <option value="Shellfish" ${linoLabState.milkProtein==='Shellfish'?'selected':''}>🦞 Lobster / Crab / Mussels</option>
               <option value="Pork" ${linoLabState.milkProtein==='Pork'?'selected':''}>🍖 Pork Tenderloin / Chop</option>
+              <option value="Beef" ${linoLabState.milkProtein==='Beef'?'selected':''}>🥩 Beef / Steak / Roast</option>
               <option value="Pasta" ${linoLabState.milkProtein==='Pasta'?'selected':''}>🍝 Fresh Pasta</option>
             </select>
           </div>
@@ -12325,16 +12529,24 @@ function renderLinoLabWorkspace() {
             <label class="field-label" style="font-size:0.75rem;">2. Swap the Sauce / Prep</label>
             <select class="select-input" onchange="setLinoMilkRule(null, this.value)">
               <option value="citrus" ${linoLabState.milkSauce==='citrus'?'selected':''}>🍋 Poached with Lemon &amp; Capers</option>
-              <option value="herb" ${linoLabState.milkSauce==='herb'?'selected':''}>🌿 Herb-Roasted / Light Pan Jus</option>
-              <option value="tomato" ${linoLabState.milkSauce==='tomato'?'selected':''}>🍅 San Marzano Tomato Marinara</option>
-              <option value="cream" ${linoLabState.milkSauce==='cream'?'selected':''}>🧈 Rich Butter, Alfredo or Truffle Cream</option>
+              <option value="pesto" ${(linoLabState.milkSauce==='pesto'||linoLabState.milkSauce==='herb')?'selected':''}>🌿 Primavera, Herb &amp; Pesto</option>
+              <option value="cream_light" ${linoLabState.milkSauce==='cream_light'?'selected':''}>🥛 Creamy Alfredo / Carbonara (Seafood / Light Meat)</option>
+              <option value="cream_heavy" ${(linoLabState.milkSauce==='cream_heavy'||linoLabState.milkSauce==='cream')?'selected':''}>🧈 Creamy Sauce (Heavy Meats)</option>
+              <option value="tomato" ${linoLabState.milkSauce==='tomato'?'selected':''}>🍅 Tomato-Based (Fresh + Basil / Garlic)</option>
+              <option value="seafood_red" ${linoLabState.milkSauce==='seafood_red'?'selected':''}>🦪 Seafood Red Sauce (Mussels / Clams)</option>
+              <option value="seafood_butter" ${linoLabState.milkSauce==='seafood_butter'?'selected':''}>🦞 Light Butter Sauce (Lobster / Crab)</option>
+              <option value="meat" ${linoLabState.milkSauce==='meat'?'selected':''}>🍖 Meat Sauce (Bolognese / Sausage)</option>
+              <option value="mushroom" ${linoLabState.milkSauce==='mushroom'?'selected':''}>🍄 Earthy Mushroom Sauce</option>
+              <option value="spicy" ${linoLabState.milkSauce==='spicy'?'selected':''}>🌶️ Spicy / Chile-Heat Sauce</option>
+              <option value="teriyaki" ${linoLabState.milkSauce==='teriyaki'?'selected':''}>🥢 Sweet-Salty Teriyaki Glaze</option>
+              <option value="gravy" ${linoLabState.milkSauce==='gravy'?'selected':''}>🥣 Traditional Brown Gravy</option>
             </select>
           </div>
         </div>
         <div style="background:${milkOut.bg}; border:1px solid ${milkOut.badge}33; border-left:4px solid ${milkOut.badge}; border-radius:10px; padding:12px 16px;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
             <span style="background:${milkOut.badge}; color:#ffffff; font-size:0.72rem; font-weight:800; padding:2px 9px; border-radius:999px;">${milkOut.milk}</span>
-            <strong style="font-size:0.86rem; color:#0f172a;">${escapeHtml(linoLabState.milkProtein)} + ${linoLabState.milkSauce === 'citrus' ? 'Lemon/Caper' : linoLabState.milkSauce === 'tomato' ? 'Tomato Ragù' : linoLabState.milkSauce === 'cream' ? 'Heavy Cream/Butter' : 'Herb Roast'}</strong>
+            <strong style="font-size:0.86rem; color:#0f172a;">${escapeHtml(linoLabState.milkProtein)} + ${milkOut.label}</strong>
           </div>
           <p style="margin:0 0 6px; font-size:0.83rem; color:#334155;">${milkOut.rule}</p>
           <div style="font-size:0.82rem; color:#0f172a;"><strong>Reach for:</strong> ${milkOut.picks}</div>
