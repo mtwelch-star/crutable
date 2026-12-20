@@ -9853,18 +9853,16 @@ function executeGeneralPairing() {
     // Filter recommendations, reveal matches section and update grid
     appState.wineTypeFilter = bridge.wineTypeFilter || 'all';
     visibleBottleCount = 6;
-    revealBenchmarkMatches(true);
+    revealBenchmarkMatches(false);
     renderScenarioWorkspace();
     saveState();
 
     setTimeout(() => {
-      const targetEl = (window.innerWidth < 760)
-        ? (document.getElementById('generalPairingResultContainer') || document.getElementById('bottlesGrid'))
-        : document.getElementById('bottlesGrid');
+      const targetEl = document.getElementById('generalPairingResultContainer') || document.getElementById('bottlesGrid');
       if (targetEl && typeof targetEl.scrollIntoView === 'function') {
         targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    }, 60);
+    }, 80);
     return;
   }
 
@@ -10154,19 +10152,17 @@ function executeGeneralPairing() {
   // Filter recommendations, reveal matches section and update grid
   appState.wineTypeFilter = recWineType;
   visibleBottleCount = 6;
-  revealBenchmarkMatches(true);
+  revealBenchmarkMatches(false);
   renderScenarioWorkspace();
   saveState();
 
-  // On phone, scroll to the Sommelier Pairing section first; on wider screens, scroll to bottle cards
+  // Scroll to the Sommelier Pairing & Server Script section first on all devices
   setTimeout(() => {
-    const targetEl = (window.innerWidth < 760)
-      ? (document.getElementById('generalPairingResultContainer') || document.getElementById('bottlesGrid'))
-      : document.getElementById('bottlesGrid');
+    const targetEl = document.getElementById('generalPairingResultContainer') || document.getElementById('bottlesGrid');
     if (targetEl && typeof targetEl.scrollIntoView === 'function') {
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, 60);
+  }, 80);
 }
 
 function toggleOccasionMilestoneInput(occasion) {
