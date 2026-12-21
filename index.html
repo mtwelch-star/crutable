@@ -4738,6 +4738,7 @@ const DEFAULT_STATE = {
   bridgeData: null,
   showCourse1: false,
   showCourse2: false,
+  showCourse3: true,
   showCourse4: false,
   countryFilter: `all`,
   bodyFilter: `all`,
@@ -5732,16 +5733,18 @@ function renderScenarioWorkspace() {
       ${(() => {
         const show1 = Boolean(appState.showCourse1);
         const show2 = Boolean(appState.showCourse2);
+        const show3 = (appState.showCourse3 !== false);
         const show4 = Boolean(appState.showCourse4);
-        const activeCount = (show1 ? 1 : 0) + (show2 ? 1 : 0) + 1 + (show4 ? 1 : 0);
-        const allActive = show1 && show2 && show4;
+        const activeCount = (show1 ? 1 : 0) + (show2 ? 1 : 0) + (show3 ? 1 : 0) + (show4 ? 1 : 0);
+        const allActive = show1 && show2 && show3 && show4;
+        const singleBadge = show3 ? '⚡ Quick Entrée Match' : (show1 ? '🦪 1st Course Only' : (show2 ? '🍄 2nd Course Only' : '🍫 Dessert / Cheese Only'));
 
         return `
           <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:11px; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px;">Dining Courses:</span>
               <span style="font-size:10px; font-weight:700; color:${activeCount > 1 ? '#1e40af' : '#059669'}; background:${activeCount > 1 ? '#dbeafe' : '#dcfce7'}; padding:2px 8px; border-radius:12px; border:1px solid ${activeCount > 1 ? '#93c5fd' : '#86efac'};">
-                ${activeCount > 1 ? `${activeCount}-Course Progression` : '⚡ Quick Entrée Match'}
+                ${activeCount > 1 ? `${activeCount}-Course Progression` : singleBadge}
               </span>
             </div>
 
@@ -5758,11 +5761,11 @@ function renderScenarioWorkspace() {
                 <span style="font-size:10px; opacity:0.85;">Salad/Sides</span>
               </button>
 
-              <!-- Course 3 (Main Entrée Hero) -->
-              <span style="background:linear-gradient(135deg, var(--primary) 0%, #800020 100%); color:#ffffff; font-size:11px; font-weight:800; padding:4px 11px; border-radius:16px; display:inline-flex; align-items:center; gap:4px; box-shadow:0 1px 4px rgba(114,47,55,0.25);">
-                <span>✓ 🥩 3rd</span>
-                <span style="font-size:10px; opacity:0.95;">Entrée (Hero)</span>
-              </span>
+              <!-- Course 3 Button (Main Entrée - Toggleable!) -->
+              <button type="button" onclick="toggleCourseExpansion(3)" style="background:${show3 ? 'linear-gradient(135deg, var(--primary) 0%, #800020 100%)' : '#ffffff'}; color:${show3 ? '#ffffff' : '#475569'}; border:1.5px solid ${show3 ? 'var(--primary)' : '#cbd5e1'}; font-size:11px; font-weight:${show3 ? '800' : '600'}; padding:4px 11px; border-radius:16px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; box-shadow:${show3 ? '0 1px 4px rgba(114,47,55,0.25)' : 'none'}; transition:all 0.15s ease;">
+                <span>${show3 ? '✓ 🥩 3rd' : '+ 🥩 3rd'}</span>
+                <span style="font-size:10px; opacity:${show3 ? '0.95' : '0.85'};">Entrée</span>
+              </button>
 
               <!-- Course 4 Button -->
               <button type="button" onclick="toggleCourseExpansion(4)" style="background:${show4 ? '#eff6ff' : '#ffffff'}; color:${show4 ? '#1d4ed8' : '#475569'}; border:1.5px solid ${show4 ? '#3b82f6' : '#cbd5e1'}; font-size:11px; font-weight:${show4 ? '800' : '600'}; padding:4px 10px; border-radius:16px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; box-shadow:${show4 ? '0 1px 3px rgba(59,130,246,0.15)' : 'none'}; transition:all 0.15s ease;">
@@ -5829,12 +5832,16 @@ function renderScenarioWorkspace() {
       </div>
 
       <!-- Course 3: Main Entrée (Protein & Preparation Sauce) -->
+      ${(appState.showCourse3 !== false) ? `
       <div style="background:#ffffff; border:1.5px solid var(--primary-border); border-radius:10px; padding:12px 14px; margin-bottom:12px; box-shadow:0 2px 8px rgba(114,47,55,0.06);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span class="field-label" style="font-size:12px; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px; margin:0;">
             🥩 3rd Course: Main Entrée (Centerpiece Allocation)
           </span>
-          <span style="font-size:10px; font-weight:700; color:var(--on-surface-muted);">Core Tannin / Acid Match</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:10px; font-weight:700; color:var(--on-surface-muted);">Core Tannin / Acid Match</span>
+            ${(appState.showCourse1 || appState.showCourse2 || appState.showCourse4) ? `<button type="button" onclick="toggleCourseExpansion(3)" style="background:none; border:none; font-size:11px; font-weight:700; color:#94a3b8; cursor:pointer;" title="Minimize Course 3 (Pair another course alone)">✕ Minimize</button>` : ''}
+          </div>
         </div>
 
         <div class="mobile-dish-advanced ${appState.mobileAdvancedDishOpen || appState.splitTableMode ? 'is-expanded' : ''}">
@@ -5967,7 +5974,7 @@ function renderScenarioWorkspace() {
         </div>
       </div>
 
-      
+      ` : ''}
 
       <!-- Course 4: Dessert / Artisan Cheese Finish (Optional) -->
       ${appState.showCourse4 ? `
@@ -5995,7 +6002,7 @@ function renderScenarioWorkspace() {
       </div>
 
       <button type="button" class="btn-primary" style="width:100%; min-height:48px; font-size:0.95rem; font-weight:700; box-shadow:var(--soft-shadow-raised);" onclick="executeGeneralPairing()">
-        ${(appState.showCourse1 || appState.showCourse2 || appState.showCourse4) ? '🍷 Generate 4-Course Sommelier Guidance &amp; Server Scripts' : '🍷 Generate Sommelier Guidance &amp; Server Script'}
+        ${((appState.showCourse1 ? 1 : 0) + (appState.showCourse2 ? 1 : 0) + (appState.showCourse3 !== false ? 1 : 0) + (appState.showCourse4 ? 1 : 0)) > 1 ? '🍷 Generate Multi-Course Sommelier Guidance &amp; Server Scripts' : '🍷 Generate Sommelier Guidance &amp; Server Script'}
       </button>
 
       <!-- Output Container for General Pairing -->
@@ -9322,20 +9329,28 @@ function handleGeneralEntreeInput(val) {
 function toggleCourseExpansion(courseNum) {
   if (courseNum === 1) appState.showCourse1 = !appState.showCourse1;
   if (courseNum === 2) appState.showCourse2 = !appState.showCourse2;
+  if (courseNum === 3) appState.showCourse3 = (appState.showCourse3 === false);
   if (courseNum === 4) appState.showCourse4 = !appState.showCourse4;
+  // Ensure at least one course stays active
+  const anyActive = Boolean(appState.showCourse1 || appState.showCourse2 || (appState.showCourse3 !== false) || appState.showCourse4);
+  if (!anyActive) {
+    appState.showCourse3 = true;
+  }
   saveState();
   renderScenarioWorkspace();
 }
 
 function toggleAllCourseExpansion() {
-  const allActive = Boolean(appState.showCourse1 && appState.showCourse2 && appState.showCourse4);
+  const allActive = Boolean(appState.showCourse1 && appState.showCourse2 && (appState.showCourse3 !== false) && appState.showCourse4);
   if (allActive) {
     appState.showCourse1 = false;
     appState.showCourse2 = false;
+    appState.showCourse3 = true;
     appState.showCourse4 = false;
   } else {
     appState.showCourse1 = true;
     appState.showCourse2 = true;
+    appState.showCourse3 = true;
     appState.showCourse4 = true;
   }
   saveState();
@@ -9733,8 +9748,14 @@ function executeGeneralPairing() {
   appState.generalFormat = format;
   appState.generalEntree = typedEntree;
 
-  // Check if Split Table Mode is active
-  if (appState.splitTableMode) {
+  const show1 = Boolean(appState.showCourse1);
+  const show2 = Boolean(appState.showCourse2);
+  const show3 = (appState.showCourse3 !== false);
+  const show4 = Boolean(appState.showCourse4);
+  const activeCourseCount = (show1 ? 1 : 0) + (show2 ? 1 : 0) + (show3 ? 1 : 0) + (show4 ? 1 : 0);
+
+  // Check if Split Table Mode is active (only when Course 3 is active)
+  if (appState.splitTableMode && show3) {
     const d1Dish = (appState.splitTableDiner1Dish || '').trim() || (appState.splitTableDiner1 === 'Seafood' ? 'Pan-Seared Chilean Sea Bass' : appState.splitTableDiner1);
     const d1Protein = appState.splitTableDiner1 || resolveProteinFromText(d1Dish) || 'Seafood';
 
@@ -9866,28 +9887,166 @@ function executeGeneralPairing() {
     return;
   }
 
-  // STRICT TEXT-OVER-CHIP OVERRIDE:
-  // If user typed a specific dish (e.g. Veal Scallapini), resolve from that text directly.
   let protein = 'Steak';
   let displayDish = 'Steak';
-
-  if (typedEntree) {
-    displayDish = typedEntree;
-    const resolved = resolveProteinFromText(typedEntree);
-    protein = resolved || 'Custom';
-  } else {
-    protein = appState.selectedFood || 'Steak';
-    displayDish = protein === 'Poultry' ? 'Chicken / Poultry' : protein;
-  }
-  appState.selectedFood = protein;
-
-  let rationaleText = FOOD_RATIONALES[protein] || `<strong>Sommelier Structural Match:</strong> Match weight and acidity of the wine to the protein and preparation.`;
+  let rationaleText = '';
   let recWineType = 'Red';
   let recGrapes = 'Cabernet Sauvignon, Merlot, Syrah';
   let recRegions = 'Napa Valley, Bordeaux, Barossa Valley';
+  let customSingleCourseLogic = null;
 
-  // Sommelier Profile for Veal (e.g., Veal Scaloppini, Veal Piccata, Veal Marsala)
-  if (protein === 'Veal') {
+  if (!show3) {
+    // SINGLE / NON-ENTRÉE COURSE MODE (1st, 2nd, or 4th Course alone or combined)
+    if (show1) {
+      displayDish = appetizer || '1st Course Appetizer';
+      if (/pate|pâté|liver|foie|terrine|rillettes|mousse/i.test(displayDish)) {
+        protein = 'Poultry';
+        recWineType = 'all';
+        recGrapes = 'Pinot Noir (Red Burgundy / Willamette), Cru Beaujolais (Morgon / Fleurie), Alsace Pinot Gris, Off-Dry Riesling, Sauternes, or Vintage Champagne';
+        recRegions = 'Burgundy, Beaujolais, Alsace, Loire Valley (Vouvray), Champagne';
+        rationaleText = `Rich, velvety liver pâté and game terrines (such as deer, duck, or chicken liver) pair best with silky, high-acid, low-tannin reds (Burgundy Pinot Noir, Cru Beaujolais) or aromatic, off-dry whites and Champagne that slice through creamy richness without clashing with savory iron notes.`;
+        customSingleCourseLogic = {
+          milkTier: '2% to Whole Milk · Silky & High-Acid (12.5–13.5% ABV)',
+          sauceLogic: 'Pâté and liver terrines coat the palate with rich, emulsified fat and savory umami—heavy, high-tannin reds (like young Cabernet) can turn metallic against liver.',
+          chemSynergy: 'R05-Acid & R08-Texture: Lively acidity, fine bubbles, or a touch of residual sweetness cuts through liver richness and resets the palate between bites.'
+        };
+      } else if (/oyster|crudo|ceviche|scallop|shrimp|calamari|seafood|crab|lobster|clam|mussel/i.test(displayDish)) {
+        protein = 'Seafood';
+        recWineType = 'White';
+        recGrapes = 'Chablis (Unoaked Chardonnay), Sancerre (Sauvignon Blanc), Muscadet, Vintage Champagne';
+        recRegions = 'Chablis, Loire Valley, Champagne, Rías Baixas';
+        rationaleText = `Briny seafood starters shine with razor-sharp, mineral-driven whites or dry sparkling wines that lift sweet ocean salinity.`;
+        customSingleCourseLogic = {
+          milkTier: 'Skim Milk · Crisp Mineral (<12.5% ABV)',
+          sauceLogic: 'Delicate shellfish and raw or lightly seared seafood starters need clean, unoaked freshness so the wine never masks subtle sea sweetness.',
+          chemSynergy: 'R05-Acid & R03-Terroir: Marine limestone acidity acts like a squeeze of fresh lemon and refreshes the palate.'
+        };
+      } else if (/cheese|charcuterie|prosciutto|salami|brie|comte|parmigiano/i.test(displayDish)) {
+        protein = 'Vegetarian';
+        recWineType = 'all';
+        recGrapes = 'Vintage Champagne, Oregon Pinot Noir, Alsace Pinot Gris, Sancerre';
+        recRegions = 'Champagne, Willamette Valley, Alsace, Loire Valley';
+        rationaleText = `Cured meats and artisanal cheeses need vibrant acidity and supple fruit—bubbles or silky Pinot Noir cut dairy fat and balance salt without tannic bitterness.`;
+        customSingleCourseLogic = {
+          milkTier: '2% Milk · Crisp & Supple (12–13.5% ABV)',
+          sauceLogic: 'Salt and fat in charcuterie and cheese soften acidity in wine while amplifying harsh tannins—keep tannins low and freshness high.',
+          chemSynergy: 'R08-Texture & R05-Acid: Effervescence and bright red-berry acidity lift rich dairy and cured savoriness.'
+        };
+      } else if (/carpaccio|tartare|beef|venison|boar|duck/i.test(displayDish)) {
+        protein = 'Lamb';
+        recWineType = 'Red';
+        recGrapes = 'Cru Beaujolais, Barbera d\'Alba, Pinot Noir, Etna Rosso';
+        recRegions = 'Beaujolais, Piedmont, Burgundy, Sicily';
+        rationaleText = `Raw or cured meat starters like carpaccio and tartare call for bright, high-acid, low-tannin reds that complement tender meat without overpowering it.`;
+        customSingleCourseLogic = {
+          milkTier: '2% Milk · Bright, Low-Tannin Red (12.5–13.5% ABV)',
+          sauceLogic: 'Unrendered or lightly dressed meat starters lack heavy grill char, so sleek acidity and subtle spice work far better than heavy oak.',
+          chemSynergy: 'R05-Acid Rule: Crisp red-fruit acidity lifts rich olive oil, capers, and tender meat texture.'
+        };
+      } else {
+        protein = 'Poultry';
+        recWineType = 'all';
+        recGrapes = 'Vintage Champagne, Chablis Premier Cru, Sancerre, or Silky Pinot Noir';
+        recRegions = 'Champagne, Chablis, Loire Valley, Burgundy';
+        rationaleText = `A standalone first-course appetizer calls for an appetite-awakening pour with brisk acidity and clean texture to set the tone without weighing down the palate.`;
+        customSingleCourseLogic = {
+          milkTier: 'Skim to 2% Milk · Crisp & Versatile (12–13% ABV)',
+          sauceLogic: 'Starter portions benefit from lively acidity and moderate weight rather than heavy oak extraction.',
+          chemSynergy: 'R05-Acid & R08-Texture: Bright acidity sharpens the appetite and keeps each bite light.'
+        };
+      }
+    } else if (show2) {
+      displayDish = secondCourse || '2nd Course Side / Salad';
+      if (/mushroom|truffle|risotto|polenta/i.test(displayDish)) {
+        protein = 'Vegetarian';
+        recWineType = 'Red';
+        recGrapes = 'Red Burgundy (Pinot Noir), Willamette Pinot Noir, Aged Barolo, Chardonnay';
+        recRegions = 'Burgundy, Willamette Valley, Piedmont';
+        rationaleText = `Earthy mushroom and truffle dishes find seamless harmony with Pinot Noir or aged Nebbiolo, whose forest-floor aromatics mirror the dish's umami.`;
+        customSingleCourseLogic = {
+          milkTier: '2% Milk · Earthy & Silky (13–13.5% ABV)',
+          sauceLogic: 'Creamy risotto or polenta infused with mushrooms and truffle bridges earthy red fruit and savory umami.',
+          chemSynergy: 'R09-Compare (Congruent Match): Savory forest-floor aromas in Pinot Noir and Nebbiolo echo wild mushrooms.'
+        };
+      } else if (/asparagus|green|salad|caesar/i.test(displayDish)) {
+        protein = 'Vegetarian';
+        recWineType = 'White';
+        recGrapes = 'Sancerre (Sauvignon Blanc), Austrian Grüner Veltliner, Vermentino';
+        recRegions = 'Loire Valley, Wachau, Sardinia / Tuscany';
+        rationaleText = `Green vegetables and crisp salads require herbaceous, high-acid whites that harmonize with green pyrazines and vinaigrette acidity.`;
+        customSingleCourseLogic = {
+          milkTier: 'Skim Milk · Zesty & Herbal (12–12.5% ABV)',
+          sauceLogic: 'Vinaigrettes and green vegetables turn oaky or tannic wines bitter—stick to crisp, unoaked whites.',
+          chemSynergy: 'R05-Acid & R09-Compare: Herbal citrus notes lock into fresh greens and dressing acidity.'
+        };
+      } else {
+        protein = 'Vegetarian';
+        recWineType = 'all';
+        recGrapes = 'Textured White Burgundy, Willamette Pinot Noir, Barbera d\'Alba';
+        recRegions = 'Côte de Beaune, Willamette Valley, Piedmont';
+        rationaleText = `A standalone starch or side course shines with balanced, food-friendly acidity and medium weight.`;
+        customSingleCourseLogic = {
+          milkTier: '2% Milk · Medium Body (12.5–13.5% ABV)',
+          sauceLogic: 'Match the wine’s texture to the butter, cheese, or herb dressing on the side dish.',
+          chemSynergy: 'Balanced acidity keeps starch and richness feeling light on the palate.'
+        };
+      }
+    } else if (show4) {
+      displayDish = dessert || 'Dessert / Cheese Finish';
+      if (/chocolate|bark|cacao|brownie/i.test(displayDish)) {
+        protein = 'Spicy';
+        recWineType = 'Red';
+        recGrapes = 'Aged Tawny Port, Banyuls, Amarone della Valpolicella, Late-Harvest Zinfandel';
+        recRegions = 'Douro Valley, Roussillon, Veneto, California';
+        rationaleText = `Rich dark chocolate carries bitter cacao tannins that demand a sweet, concentrated fortified or late-harvest red—dry wines will taste harsh and sour alongside chocolate.`;
+        customSingleCourseLogic = {
+          milkTier: 'Whole Milk · Sweet & Concentrated (15–20% ABV)',
+          sauceLogic: 'Dessert sweetness requires the wine to be at least as sweet as the dish.',
+          chemSynergy: 'R07-Sugar Rule: Residual sweetness balances dark cacao bitterness and sea salt.'
+        };
+      } else if (/cheese|parmigiano|comt|blue|stilton|roquefort/i.test(displayDish)) {
+        protein = 'Vegetarian';
+        recWineType = 'all';
+        recGrapes = 'Sauternes, Barolo Chinato, Vintage Tawny Port, Amarone Classico';
+        recRegions = 'Bordeaux (Sauternes), Piedmont, Douro Valley, Veneto';
+        rationaleText = `Aged or salty cheeses—especially paired with truffle honey—create classic sweet-and-salty contrast with Sauternes or rich fortified reds.`;
+        customSingleCourseLogic = {
+          milkTier: 'Whole Milk · Luscious / Fortified',
+          sauceLogic: 'Dense aged cheeses with crystalline umami love viscous sweetness or nutty oxidative complexity.',
+          chemSynergy: 'R07-Sugar & Contrast Rule: Honeyed sweetness softens sharp salt and aged cheese tang.'
+        };
+      } else {
+        protein = 'Spicy';
+        recWineType = 'White';
+        recGrapes = 'Moscato d\'Asti, Late-Harvest Riesling, Sauternes, Demi-Sec Champagne';
+        recRegions = 'Piedmont, Mosel, Bordeaux, Champagne';
+        rationaleText = `Fruit tarts, tiramisù, and pastries pair best with lightly sparkling or late-harvest sweet whites whose acidity keeps the finish bright rather than cloying.`;
+        customSingleCourseLogic = {
+          milkTier: 'Skim to 2% Milk · Sweet & Lifting',
+          sauceLogic: 'Always match or exceed the sweetness level of the dessert.',
+          chemSynergy: 'R07-Sugar & R05-Acid: Bright fruit acidity balances sugar and cream.'
+        };
+      }
+    }
+  } else {
+    // STRICT TEXT-OVER-CHIP OVERRIDE (Course 3 Entrée active):
+    if (typedEntree) {
+      displayDish = typedEntree;
+      const resolved = resolveProteinFromText(typedEntree);
+      protein = resolved || 'Custom';
+    } else {
+      protein = appState.selectedFood || 'Steak';
+      displayDish = protein === 'Poultry' ? 'Chicken / Poultry' : protein;
+    }
+    appState.selectedFood = protein;
+
+    rationaleText = FOOD_RATIONALES[protein] || `<strong>Sommelier Structural Match:</strong> Match weight and acidity of the wine to the protein and preparation.`;
+  }
+
+  // Sommelier Profile for Veal & Entrée Proteins (only when Course 3 Entrée is active)
+  if (!show3) {
+    // Keep single-course pairing targets unless user explicitly chose a non-balanced sauce
+  } else if (protein === 'Veal') {
     const isCitrusCaper = /scallopini|scaloppini|piccata|lemon|caper|citrus|white wine/i.test(typedEntree + ' ' + sauce);
     if (isCitrusCaper || sauce === 'citrus' || sauce === 'balanced') {
       recWineType = 'White';
@@ -9936,11 +10095,13 @@ function executeGeneralPairing() {
   }
 
   // Sauce & Preparation Override Logic (R02-MILK, R04-SAUCE, R05-ACID, R06-TANNIN, R07-SUGAR)
-  let milkTier = '2% Milk · Medium Body (12.5–13.5% ABV)';
-  let sauceLogic = 'Your cooking method and sauce set the true structural target—matching the wine’s weight to the pan preparation rather than just the raw protein.';
-  let chemSynergy = 'Balanced acidity keeps the palate refreshed between bites while moderate structure mirrors the dish’s natural umami.';
+  let milkTier = customSingleCourseLogic ? customSingleCourseLogic.milkTier : '2% Milk · Medium Body (12.5–13.5% ABV)';
+  let sauceLogic = customSingleCourseLogic ? customSingleCourseLogic.sauceLogic : 'Your cooking method and sauce set the true structural target—matching the wine’s weight to the pan preparation rather than just the raw protein.';
+  let chemSynergy = customSingleCourseLogic ? customSingleCourseLogic.chemSynergy : 'Balanced acidity keeps the palate refreshed between bites while moderate structure mirrors the dish’s natural umami.';
 
-  if (sauce === 'cream') {
+  if (!show3 && sauce === 'balanced') {
+    // Preserve tailored single-course logic
+  } else if (sauce === 'cream') {
     if (protein === 'Seafood' || protein === 'Poultry' || protein === 'Veal') {
       recWineType = 'White';
       recGrapes = 'Unoaked Chardonnay, Pinot Bianco, Soave Classico, White Burgundy (Meursault / Chablis)';
@@ -10063,15 +10224,22 @@ function executeGeneralPairing() {
   const budgetClause = budget > 0 ? `priced strictly under $${budget}${format === 'glass' ? '/glass' : ''}` : `with great character and value`;
   const styleLabel = recWineType === 'Red' ? 'structured, food-friendly Red' : (recWineType === 'White' ? 'crisp, high-acid White' : 'versatile, food-friendly wine');
   
-  let menuSummaryParts = [];
-  if (appetizer) menuSummaryParts.push(`1st: ${appetizer}`);
-  if (secondCourse) menuSummaryParts.push(`2nd: ${secondCourse}`);
-  menuSummaryParts.push(`3rd (Entrée): ${displayDish} with ${sauce.replace('_', ' ')} sauce`);
-  if (dessert) menuSummaryParts.push(`4th: ${dessert}`);
+  let activeFlowParts = [];
+  if (show1) activeFlowParts.push(appetizer || '1st Course Appetizer');
+  if (show2) activeFlowParts.push(secondCourse || '2nd Course Side / Salad');
+  if (show3) activeFlowParts.push(`${displayDish}${sauce !== 'balanced' ? ' (' + sauce.replace('_', ' ') + ')' : ''}`);
+  if (show4) activeFlowParts.push(dessert || 'Dessert / Cheese Finish');
 
-  const serverScript = (format === 'glass')
-    ? `We are doing course-by-course pairings for our 4-course dinner (${appetizer ? appetizer + ' ➔ ' : ''}${secondCourse ? secondCourse + ' ➔ ' : ''}${displayDish}${dessert ? ' ➔ ' + dessert : ''}). Could you pour a crisp sparkling/white to start, an expressive ${styleLabel} for the entrée featuring ${recGrapes}, and a dessert pour, ${budgetClause}?`
-    : `We are having ${appetizer ? 'the ' + appetizer + ' to start, followed by ' : ''}the ${displayDish} with ${sauce.replace('_', ' ')} preparation${dessert ? ', finishing with ' + dessert : ''}. Could you recommend a versatile shared table bottle featuring ${recGrapes} that can gracefully bridge across our courses, ${budgetClause}?`;
+  let serverScript = '';
+  if (activeCourseCount === 1) {
+    const singleLabel = show1 ? 'starter / appetizer' : (show2 ? 'side / salad course' : (show4 ? 'dessert / cheese course' : 'entrée'));
+    const sauceClause = (sauce !== 'balanced') ? ` with ${sauce.replace('_', ' ')} preparation` : '';
+    serverScript = `We are having ${displayDish}${sauceClause} as a standalone ${singleLabel}. Could you recommend a ${styleLabel} featuring ${recGrapes}, ${budgetClause}?`;
+  } else if (format === 'glass') {
+    serverScript = `We are doing course-by-course pairings for our ${activeCourseCount}-course progression (${activeFlowParts.join(' ➔ ')}). Could you pour pairings tailored to each course—highlighting ${recGrapes}—${budgetClause}?`;
+  } else {
+    serverScript = `We are having ${activeFlowParts.join(', followed by ')}. Could you recommend a versatile shared table bottle featuring ${recGrapes} that can gracefully bridge across these courses, ${budgetClause}?`;
+  }
 
   appState.generalResult = true;
   appState.generalResultHtml = `
@@ -10119,32 +10287,36 @@ function executeGeneralPairing() {
         <div style="font-size:0.95rem; font-style:italic; font-weight:600; color:#ffffff; line-height:1.55;">"${serverScript}"</div>
       </div>
 
-      <!-- 3. 4-Course Progression Blueprint Cards -->
-      <div style="font-size:0.75rem; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">🍽️ 4-Course Sommelier Pairing Blueprint:</div>
+      <!-- 3. Active Course(s) Blueprint Cards -->
+      <div style="font-size:0.75rem; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">🍽️ ${activeCourseCount > 1 ? activeCourseCount + '-Course Sommelier Pairing Blueprint:' : 'Selected Course Pairing Summary:'}</div>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
-        <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-radius:8px; padding:10px 12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+        ${show1 ? `
+        <div style="background:#ffffff; border:${!show3 ? '1.5px solid var(--primary-border)' : '1px solid var(--divider-subtle)'}; border-radius:8px; padding:10px 12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
           <div style="font-size:0.7rem; font-weight:800; color:var(--primary); text-transform:uppercase;">1st: Starter / Appetizer</div>
-          <div style="font-size:0.82rem; font-weight:700; color:var(--on-surface); margin:2px 0;">${appetizer || 'Artisan Starter / Crudo'}</div>
-          <div style="font-size:0.76rem; color:var(--on-surface-variant);">${appPairing}</div>
-        </div>
+          <div style="font-size:0.82rem; font-weight:700; color:var(--on-surface); margin:2px 0;">${escapeHtml(appetizer || 'Artisan Starter / Crudo')}</div>
+          <div style="font-size:0.76rem; color:var(--on-surface-variant);">${!show3 ? escapeHtml(recGrapes) + ' (' + escapeHtml(recRegions) + ')' : appPairing}</div>
+        </div>` : ''}
 
-        <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-radius:8px; padding:10px 12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+        ${show2 ? `
+        <div style="background:#ffffff; border:${!show3 && !show1 ? '1.5px solid var(--primary-border)' : '1px solid var(--divider-subtle)'}; border-radius:8px; padding:10px 12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
           <div style="font-size:0.7rem; font-weight:800; color:var(--primary); text-transform:uppercase;">2nd: Salad / Starch / Sides</div>
-          <div style="font-size:0.82rem; font-weight:700; color:var(--on-surface); margin:2px 0;">${secondCourse || 'Seasonal Salad / Truffle Starch'}</div>
-          <div style="font-size:0.76rem; color:var(--on-surface-variant);">${secondPairing}</div>
-        </div>
+          <div style="font-size:0.82rem; font-weight:700; color:var(--on-surface); margin:2px 0;">${escapeHtml(secondCourse || 'Seasonal Salad / Truffle Starch')}</div>
+          <div style="font-size:0.76rem; color:var(--on-surface-variant);">${!show3 && !show1 ? escapeHtml(recGrapes) + ' (' + escapeHtml(recRegions) + ')' : secondPairing}</div>
+        </div>` : ''}
 
+        ${show3 ? `
         <div style="background:#ffffff; border:1.5px solid var(--primary-border); border-radius:8px; padding:10px 12px; background:var(--primary-container); box-shadow:0 1px 3px rgba(114,47,55,0.08);">
           <div style="font-size:0.7rem; font-weight:800; color:var(--primary); text-transform:uppercase;">3rd: Main Entrée (Centerpiece)</div>
-          <div style="font-size:0.82rem; font-weight:700; color:var(--on-surface); margin:2px 0;">${displayDish} (${sauce.replace('_', ' ')})</div>
-          <div style="font-size:0.76rem; color:var(--on-surface); font-weight:600;">${recGrapes} (${recRegions})</div>
-        </div>
+          <div style="font-size:0.82rem; font-weight:700; color:var(--on-surface); margin:2px 0;">${escapeHtml(displayDish)} (${sauce.replace('_', ' ')})</div>
+          <div style="font-size:0.76rem; color:var(--on-surface); font-weight:600;">${escapeHtml(recGrapes)} (${escapeHtml(recRegions)})</div>
+        </div>` : ''}
 
-        <div style="background:#ffffff; border:1px solid var(--divider-subtle); border-radius:8px; padding:10px 12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+        ${show4 ? `
+        <div style="background:#ffffff; border:${!show3 && !show1 && !show2 ? '1.5px solid var(--primary-border)' : '1px solid var(--divider-subtle)'}; border-radius:8px; padding:10px 12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
           <div style="font-size:0.7rem; font-weight:800; color:var(--primary); text-transform:uppercase;">4th: Cheese / Dessert Finish</div>
-          <div style="font-size:0.82rem; font-weight:700; color:var(--on-surface); margin:2px 0;">${dessert || 'Aged Cheese / Dark Chocolate'}</div>
-          <div style="font-size:0.76rem; color:var(--on-surface-variant);">${dessertPairing}</div>
-        </div>
+          <div style="font-size:0.82rem; font-weight:700; color:var(--on-surface); margin:2px 0;">${escapeHtml(dessert || 'Aged Cheese / Dark Chocolate')}</div>
+          <div style="font-size:0.76rem; color:var(--on-surface-variant);">${!show3 && !show1 && !show2 ? escapeHtml(recGrapes) + ' (' + escapeHtml(recRegions) + ')' : dessertPairing}</div>
+        </div>` : ''}
       </div>
     </div>
   `;
