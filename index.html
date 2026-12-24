@@ -5506,6 +5506,7 @@ async function initApp() {
   if (typeof loadLiveSupabaseCellar === 'function') {
     loadLiveSupabaseCellar();
     loadCuratedAlbumsFromSupabase();
+    if (typeof loadLinoVideosFromSupabase === 'function') loadLinoVideosFromSupabase();
   loadUserProfileOnStartup();
   }
 
@@ -5545,6 +5546,7 @@ function switchNavTab(tabName, skipSave) {
   if (typeof loadLiveSupabaseCellar === 'function') {
     loadLiveSupabaseCellar();
     loadCuratedAlbumsFromSupabase();
+    if (typeof loadLinoVideosFromSupabase === 'function') loadLinoVideosFromSupabase();
   loadUserProfileOnStartup();
   }
 
@@ -11825,6 +11827,182 @@ const RECORD_CRATE_GENRES = [
   { id: 'Classical', label: '🎼 Classical', desc: 'Contrapuntal keyboard architecture and symphonic masterworks that demand culinary mindfulness alongside Grand Cru Burgundy, Chablis, and Bordeaux.' }
 ];
 
+
+// ==============================================================================
+// 1-MINUTE SOMMELIER CLIPS (lino_videos Supabase Table + Inline Modal Player)
+// ==============================================================================
+let LINO_VIDEOS_CACHE = [
+  {
+    id: 'sample-milk-rule',
+    title: 'The Milk Rule in 60 Seconds',
+    topic: 'Pairing Logic',
+    duration_label: '1:00',
+    summary: 'How matching a wine’s body (Skim, 2%, or Whole Milk) to your dish’s richness prevents heavy tannins from clashing.',
+    video_url: '',
+    sponsor_name: '',
+    is_active: true
+  },
+  {
+    id: 'sample-sauce-override',
+    title: 'Why the Sauce Rules the Glass',
+    topic: 'Sauce Strategy',
+    duration_label: '1:00',
+    summary: 'Why lemon-caper piccata vs. creamy truffle reduction completely flips the ideal wine for the exact same chicken breast.',
+    video_url: '',
+    sponsor_name: '',
+    is_active: true
+  },
+  {
+    id: 'sample-restaurant-value',
+    title: 'Spotting High-QPR Gems on a Wine List',
+    topic: 'Dining Out',
+    duration_label: '1:00',
+    summary: 'Three fast sommelier shortcuts for finding low-markup, food-friendly bottles in the middle of any restaurant list.',
+    video_url: '',
+    sponsor_name: '',
+    is_active: true
+  }
+];
+
+async function loadLinoVideosFromSupabase() {
+  if (!supabaseClient) return;
+  try {
+    const { data, error } = await supabaseClient
+      .from('lino_videos')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true });
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      LINO_VIDEOS_CACHE = dedupeLinoVideos(data);
+      const grid = document.getElementById('linoVideosGrid');
+      if (grid) grid.innerHTML = renderLinoVideoCardsHtml();
+      console.log('✅ Loaded ' + data.length + ' clips from Supabase lino_videos table.');
+    }
+  } catch (err) {
+    console.warn('lino_videos lookup using embedded sample clips:', err);
+  }
+}
+
+function dedupeLinoVideos(list) {
+  const seen = new Map();
+  (list || []).forEach((v) => {
+    if (!v || v.is_active === false) return;
+    const key = String(v.title || v.id || '').trim().toLowerCase();
+    if (!key) return;
+    const existing = seen.get(key);
+    if (!existing) {
+      seen.set(key, v);
+    } else {
+      const hasUrlNew = Boolean((v.video_url || '').trim());
+      const hasUrlOld = Boolean((existing.video_url || '').trim());
+      if (hasUrlNew && !hasUrlOld) {
+        seen.set(key, v);
+      }
+    }
+  });
+  return Array.from(seen.values());
+}
+
+function renderLinoVideoCardsHtml() {
+  const clips = dedupeLinoVideos(LINO_VIDEOS_CACHE);
+  if (clips.length === 0) {
+    return '<div style="font-size:0.82rem; color:var(--on-surface-muted); padding:10px;">No clips published yet.</div>';
+  }
+  return clips.map((v, idx) => {
+    const safeId = escapeHtml(String(v.id || idx));
+    const topic = escapeHtml(v.topic || 'Sommelier Tip');
+    const dur = escapeHtml(v.duration_label || '1:00');
+    const title = escapeHtml(v.title || '1-Minute Sommelier Clip');
+    const summary = escapeHtml(v.summary || '');
+    const sponsor = v.sponsor_name ? `<span style="font-size:10px; font-weight:700; color:#92400e; background:#fef3c7; border:1px solid #fde68a; padding:1px 6px; border-radius:4px;">Presented by ${escapeHtml(v.sponsor_name)}</span>` : '';
+    const statusLabel = (v.video_url || '').trim() ? 'Watch 1-Min Clip &rarr;' : 'Preview Card (Add URL in Supabase) &rarr;';
+    return `
+      <button type="button" onclick="openLinoVideoModal('${safeId}')" style="text-align:left; background:#ffffff; border:1px solid var(--outline-variant); border-radius:10px; padding:12px; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; gap:8px; box-shadow:0 2px 6px rgba(15,23,42,0.04); transition:transform 0.12s ease, border-color 0.12s ease;" onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-1px)'" onmouseout="this.style.borderColor='var(--outline-variant)'; this.style.transform='none'">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+            <span style="font-size:10px; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px;">${topic}</span>
+            <span style="font-size:10px; font-weight:800; color:#ffffff; background:#0f172a; padding:2px 7px; border-radius:999px;">▶ ${dur}</span>
+          </div>
+          <div style="font-size:0.9rem; font-weight:800; color:var(--on-surface); line-height:1.3; margin-bottom:4px;">${title}</div>
+          <div style="font-size:0.76rem; color:var(--on-surface-variant); line-height:1.4;">${summary}</div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding-top:6px; border-top:1px dashed var(--divider-subtle); width:100%;">
+          <span style="font-size:11px; font-weight:800; color:var(--primary);">${statusLabel}</span>
+          ${sponsor}
+        </div>
+      </button>
+    `;
+  }).join('');
+}
+
+function buildLinoVideoPlayerHtml(url) {
+  const cleanUrl = (url || '').trim();
+  if (!cleanUrl) {
+    return `
+      <div style="padding:28px 20px; text-align:center; background:#1e293b; border:1px dashed #475569; border-radius:10px; color:#e2e8f0;">
+        <div style="font-size:28px; margin-bottom:8px;">🎬</div>
+        <div style="font-size:14px; font-weight:800; color:#fbbf24; margin-bottom:6px;">Ready for Your Video URL</div>
+        <div style="font-size:12px; color:#cbd5e1; max-width:440px; margin:0 auto; line-height:1.5;">
+          Paste your MP4 (Supabase Storage), Vimeo, or YouTube link into the <code>video_url</code> column of your <code>lino_videos</code> table in Supabase to stream this 1-minute clip right here.
+        </div>
+      </div>
+    `;
+  }
+  const ytMatch = cleanUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if (ytMatch) {
+    const embedUrl = `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?rel=0&playsinline=1&autoplay=1`;
+    return `<div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:10px; background:#000;"><iframe src="${embedUrl}" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
+  }
+  const vimeoMatch = cleanUrl.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeoMatch) {
+    const embedUrl = `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1&title=0&byline=0&portrait=0`;
+    return `<div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:10px; background:#000;"><iframe src="${embedUrl}" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`;
+  }
+  return `<video id="linoVideoElement" controls playsinline autoplay preload="metadata" style="width:100%; max-height:62vh; border-radius:10px; background:#000; display:block;"><source src="${escapeHtml(cleanUrl)}" type="video/mp4">Your browser does not support inline video playback.</video>`;
+}
+
+function openLinoVideoModal(videoId) {
+  const clip = (LINO_VIDEOS_CACHE || []).find(v => String(v.id) === String(videoId));
+  if (!clip) return;
+  const overlay = document.getElementById('linoVideoModalOverlay');
+  if (!overlay) return;
+  const topicEl = document.getElementById('linoVideoModalTopic');
+  const titleEl = document.getElementById('linoVideoModalTitle');
+  const summaryEl = document.getElementById('linoVideoModalSummary');
+  const stageEl = document.getElementById('linoVideoModalStage');
+  const sponsorEl = document.getElementById('linoVideoModalSponsor');
+  if (topicEl) topicEl.textContent = `${clip.topic || 'Sommelier Clip'} • ${clip.duration_label || '1:00'}`;
+  if (titleEl) titleEl.textContent = clip.title || '1-Minute Sommelier Clip';
+  if (summaryEl) summaryEl.textContent = clip.summary || '';
+  if (sponsorEl) {
+    if (clip.sponsor_name) {
+      sponsorEl.textContent = `Presented by ${clip.sponsor_name}`;
+      sponsorEl.style.display = 'inline-block';
+    } else {
+      sponsorEl.style.display = 'none';
+    }
+  }
+  if (stageEl) stageEl.innerHTML = buildLinoVideoPlayerHtml(clip.video_url);
+  overlay.style.display = 'flex';
+}
+
+function closeLinoVideoModal() {
+  const overlay = document.getElementById('linoVideoModalOverlay');
+  const stageEl = document.getElementById('linoVideoModalStage');
+  const vidEl = document.getElementById('linoVideoElement');
+  if (vidEl && typeof vidEl.pause === 'function') {
+    try { vidEl.pause(); } catch (e) {}
+  }
+  if (stageEl) stageEl.innerHTML = '';
+  if (overlay) overlay.style.display = 'none';
+}
+
+window.loadLinoVideosFromSupabase = loadLinoVideosFromSupabase;
+window.renderLinoVideoCardsHtml = renderLinoVideoCardsHtml;
+window.openLinoVideoModal = openLinoVideoModal;
+window.closeLinoVideoModal = closeLinoVideoModal;
+
 async function loadCuratedAlbumsFromSupabase() {
   if (!supabaseClient) return;
   try {
@@ -12870,6 +13048,25 @@ function renderLinoLabWorkspace() {
         </div>
       </div>
     `;
+  } else if (sub === 'videos') {
+    bodyHtml = `
+      <div style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <h4 style="margin:0; font-size:1rem; color:var(--primary);">🎬 1-Minute Sommelier Clips</h4>
+              <span class="badge-gold" style="font-size:10px;">60-Sec Insights</span>
+            </div>
+            <p style="margin:3px 0 0; font-size:0.8rem; color:var(--on-surface-muted);">
+              Quick 1-minute educational pours on wine strategy, sauce rules, and cellar gems—plays inline on phone, tablet, or desktop.
+            </p>
+          </div>
+        </div>
+        <div id="linoVideosGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px;">
+          ${renderLinoVideoCardsHtml()}
+        </div>
+      </div>
+    `;
   }
 
   return `
@@ -12887,6 +13084,7 @@ function renderLinoLabWorkspace() {
         ${navBtn('blackbook', '📓 Black Book')}
         ${navBtn('qa', '💬 Ask Lino Q&A')}
         ${navBtn('soundsip', '🎧 Sound & Sip')}
+        ${navBtn('videos', '🎬 1-Min Clips')}
       </div>
       ${bodyHtml}
     </div>
@@ -14862,6 +15060,27 @@ window.flipToSplashScript = flipToSplashScript;
   </div>
 </div>
 
+
+
+<!-- 1-MINUTE SOMMELIER CLIP MODAL OVERLAY -->
+<div class="rule-modal-overlay" id="linoVideoModalOverlay" onclick="if(event.target===this) closeLinoVideoModal();" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,7,14,0.92); backdrop-filter:blur(8px); z-index:2450; justify-content:center; align-items:center; padding:16px; box-sizing:border-box;">
+  <div style="background:#0f172a; border-radius:16px; max-width:720px; width:100%; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 25px 60px rgba(0,0,0,0.85); overflow:hidden; border:2px solid #d4af37;">
+    <div style="background:linear-gradient(135deg, #4A1822 0%, #24060B 100%); color:#ffffff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid #d4af37;">
+      <div>
+        <div id="linoVideoModalTopic" style="font-size:11px; font-weight:800; color:#fbbf24; letter-spacing:0.8px; text-transform:uppercase;">SOMMELIER CLIP • 1:00</div>
+        <div id="linoVideoModalTitle" style="font-size:16px; font-weight:800; color:#ffffff; margin-top:2px;">1-Minute Sommelier Clip</div>
+      </div>
+      <button type="button" onclick="closeLinoVideoModal()" style="background:#0f172a; border:1px solid #475569; color:#cbd5e1; width:32px; height:32px; border-radius:50%; font-size:16px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0;">✕</button>
+    </div>
+    <div style="padding:16px; overflow-y:auto;">
+      <div id="linoVideoModalStage" style="margin-bottom:12px;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+        <p id="linoVideoModalSummary" style="margin:0; font-size:0.86rem; color:#cbd5e1; line-height:1.5; flex:1; min-width:220px;"></p>
+        <span id="linoVideoModalSponsor" style="display:none; font-size:11px; font-weight:800; color:#fbbf24; background:rgba(251,191,36,0.12); border:1px solid #d4af37; padding:3px 10px; border-radius:999px;"></span>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- SMART SPEAKER & BLUETOOTH CONNECT MODAL OVERLAY -->
 <div class="rule-modal-overlay" id="smartSpeakerModalOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(4,7,14,0.92); backdrop-filter:blur(8px); z-index:2400; justify-content:center; align-items:center; padding:16px; box-sizing:border-box;">
