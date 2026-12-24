@@ -2631,6 +2631,18 @@ button, input, select, textarea { font-family: inherit; }
             </div>
           </button>
         </div>
+
+        <!-- Quick-Access Pill Bar for 1-Min Pairing Tips -->
+        <div id="linoClipsQuickBar" style="display:flex; align-items:center; justify-content:center; text-align:center; flex-wrap:wrap; gap:12px; margin-top:10px; padding:10px 14px; background:var(--surface-container-low); border:1px solid var(--divider-subtle); border-radius:12px;">
+          <div style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:0.8rem; color:var(--on-surface-variant);">
+            <span style="font-size:1rem;" aria-hidden="true">🎬</span>
+            <span><strong style="color:var(--on-surface);">Pairing Tips:</strong> 60-second sommelier secrets &amp; table-side fixes</span>
+          </div>
+          <button type="button" onclick="openLinoClipsShortcut()" style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:9999px; border:1px solid var(--primary); background:var(--primary-container); color:var(--primary); font-size:0.78rem; font-weight:700; cursor:pointer; white-space:nowrap;">
+            <span>1-Min Pairing Tips (<span id="linoClipsCountBadge">8</span>)</span>
+            <span aria-hidden="true">➔</span>
+          </button>
+        </div>
       </div>
 
       <!-- Dynamic Scenario Workspace -->
@@ -11875,6 +11887,8 @@ async function loadLinoVideosFromSupabase() {
 
     if (!error && Array.isArray(data) && data.length > 0) {
       LINO_VIDEOS_CACHE = dedupeLinoVideos(data);
+      const countBadge = document.getElementById('linoClipsCountBadge');
+      if (countBadge) countBadge.textContent = String(LINO_VIDEOS_CACHE.length);
       const grid = document.getElementById('linoVideosGrid');
       if (grid) grid.innerHTML = renderLinoVideoCardsHtml();
       console.log('✅ Loaded ' + data.length + ' clips from Supabase lino_videos table.');
@@ -12530,6 +12544,22 @@ function setLinoLabSubTab(tab) {
   }
 }
 
+function openLinoClipsShortcut() {
+  if (typeof linoLabState !== 'undefined') {
+    linoLabState.subTab = 'videos';
+  }
+  if (typeof switchNavTab === 'function') {
+    switchNavTab('pairings');
+  }
+  if (typeof selectScenario === 'function') {
+    selectScenario('lino-lab');
+  }
+  const ws = document.getElementById('scenarioWorkspace');
+  if (ws) {
+    ws.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
 function setLinoLabTwinFilter(cat) {
   linoLabState.twinFilter = cat;
   renderScenarioWorkspace();
@@ -13092,6 +13122,7 @@ function renderLinoLabWorkspace() {
 }
 
 window.setLinoLabSubTab = setLinoLabSubTab;
+window.openLinoClipsShortcut = openLinoClipsShortcut;
 window.setLinoLabTwinFilter = setLinoLabTwinFilter;
 window.setLinoFixitSymptom = setLinoFixitSymptom;
 window.setLinoMilkRule = setLinoMilkRule;
