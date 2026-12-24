@@ -2885,9 +2885,13 @@ button, input, select, textarea { font-family: inherit; }
             <div class="input-row" style="margin-bottom:12px;">
               <div class="input-group">
                 <label for="customProducer" class="field-label">Winery / Producer Name <span style="color:#dc2626;">*</span></label>
-                <input type="text" id="customProducer" class="text-input" placeholder="e.g. Château Margaux or Caymus" required>
+                <input type="text" id="customProducer" class="text-input" placeholder="e.g. Paul Hobbs Winery or Château Margaux" required>
               </div>
               <div class="input-group">
+                <label for="customBrandLabel" class="field-label">Brand / Label Name <span style="font-weight:500; color:var(--on-surface-muted);">(Optional)</span></label>
+                <input type="text" id="customBrandLabel" class="text-input" placeholder="e.g. Crossbarn or Pavillon Rouge">
+              </div>
+              <div class="input-group" style="max-width:140px;">
                 <label for="customVintage" class="field-label">Vintage Year</label>
                 <input type="text" id="customVintage" class="text-input" placeholder="e.g. 2016 or NV">
               </div>
@@ -3679,7 +3683,7 @@ function generateBottleSommelierStory(pw, p, yr, wineType, varietalRaw, regDist,
 
   return templates[(seed >>> 3) % templates.length];
 }
-function mapDbWineToRedesignModel(pw) {
+function mapDbWineToRedesignModel(pw, distMap = {}) {
   const p = pw.producers || {};
   const yr = parseInt(pw.vintage) || 0;
   const isLeg = isLegacyVintage(yr);
@@ -3947,7 +3951,31 @@ function mapDbWineToRedesignModel(pw) {
     country: countryVal,
     state_province: cleanDbStr(p.state_province) || cleanDbStr(pw.state_province) || regDist,
     origin: pw.geographic_origin || (isNewWorld ? 'New World' : 'Old World'),
-    tier: p.preference_level === 1 ? 'Tier 1 Platinum' : 'Tier 2 Gold',
+    tier: p.preference_level === 1 ? 'Tier 1 Platinum' : (p.preference_level === 3 ? 'Tier 3 Preferred' : 'Tier 2 Gold'),
+    distributorName: (function() {
+      const eid = pw.distributor_id || p.default_distributor_id || null;
+      const d = eid ? distMap[String(eid)] : null;
+      return d ? (d.distributor_name || '') : '';
+    })(),
+    distributorTier: (function() {
+      const eid = pw.distributor_id || p.default_distributor_id || null;
+      const d = eid ? distMap[String(eid)] : null;
+      return (d && d.is_active !== false && d.preference_level) ? parseInt(d.preference_level, 10) : null;
+    })(),
+    producerTier: p.preference_level ? parseInt(p.preference_level, 10) : 2,
+    priorityRank: (function() {
+      const eid = pw.distributor_id || p.default_distributor_id || null;
+      const d = eid ? distMap[String(eid)] : null;
+      const dTier = (d && d.is_active !== false && d.preference_level) ? parseInt(d.preference_level, 10) : 99;
+      const pTier = p.preference_level ? parseInt(p.preference_level, 10) : 99;
+      if (dTier === 1) return 1;
+      if (pTier === 1) return 2;
+      if (dTier === 2) return 3;
+      if (pTier === 2) return 4;
+      if (dTier === 3) return 5;
+      if (pTier === 3) return 6;
+      return 7;
+    })(),
     type: wineType,
     body: body,
     price: priceVal,
@@ -4023,10 +4051,24 @@ async function loadLiveSupabaseCellar() {
       statusEl.innerHTML = '<span style="color:#d97706;">● Connecting to Supabase...</span>';
     }
 
-    const { data: pwData, error: pwError } = await supabaseClient
-      .from('producers_wine')
-      .select('*, producers(*)')
-      .eq('is_active', true);
+    const [pwRes, distRes] = await Promise.all([
+      supabaseClient
+        .from('producers_wine')
+        .select('*, producers(*)')
+        .eq('is_active', true),
+      supabaseClient
+        .from('distributors')
+        .select('id, distributor_name, preference_level, is_active')
+        .eq('is_active', true)
+    ]);
+
+    const { data: pwData, error: pwError } = pwRes;
+    const distMap = {};
+    if (distRes && Array.isArray(distRes.data)) {
+      distRes.data.forEach((d) => {
+        if (d && d.id) distMap[String(d.id)] = d;
+      });
+    }
 
     if (pwError || !Array.isArray(pwData) || pwData.length === 0) {
       console.warn("Cru Table: Supabase returned empty or error, retaining benchmark cache.", pwError);
@@ -4036,7 +4078,7 @@ async function loadLiveSupabaseCellar() {
       return false;
     }
 
-    const mapped = pwData.map(mapDbWineToRedesignModel);
+    const mapped = pwData.map((pw) => mapDbWineToRedesignModel(pw, distMap));
     
     // Replace WINES array contents with live database records
     WINES.length = 0;
@@ -8442,6 +8484,27 @@ function escapeHtml(str) {
     .replace(/"/g, `&quot;`);
 }
 
+/* Tiered Priority Waterfall: 1. Tier 1 Dist -> 2. Tier 1 Prod -> 3. Tier 2 Dist -> 4. Tier 2 Prod -> 5. Tier 3 Dist -> 6. Tier 3 Prod */
+function compareWinesByPriority(a, b) {
+  const rA = (typeof a.priorityRank === 'number') ? a.priorityRank : 7;
+  const rB = (typeof b.priorityRank === 'number') ? b.priorityRank : 7;
+  if (rA !== rB) return rA - rB;
+
+  const pA = (typeof a.producerTier === 'number') ? a.producerTier : 99;
+  const pB = (typeof b.producerTier === 'number') ? b.producerTier : 99;
+  if (pA !== pB) return pA - pB;
+
+  const tA = a.isTop100 ? 1 : 0;
+  const tB = b.isTop100 ? 1 : 0;
+  if (tA !== tB) return tB - tA;
+
+  const ptsA = parseFloat(a.points) || 0;
+  const ptsB = parseFloat(b.points) || 0;
+  if (ptsA !== ptsB) return ptsB - ptsA;
+
+  return String(a.producer || '').localeCompare(String(b.producer || ''));
+}
+
 /* Render Benchmark Wine Cards with Multi-Attribute Matching */
 function getFilteredWines() {
   return WINES.filter((w) => {
@@ -8506,7 +8569,7 @@ function getFilteredWines() {
     }
 
     return true;
-  });
+  }).sort(compareWinesByPriority);
 }
 
 
@@ -8561,7 +8624,7 @@ function renderCellar() {
   const tableWrap = document.getElementById(`tastingLogTableWrap`);
 
   appState.customCellarBottles = appState.customCellarBottles || [];
-  const savedWines = WINES.filter((w) => appState.savedBottleIds.includes(w.id));
+  const savedWines = WINES.filter((w) => appState.savedBottleIds.includes(w.id)).sort(compareWinesByPriority);
   const totalCellarCount = savedWines.length + appState.customCellarBottles.length;
 
   // Calculate dynamic cellar valuation (Item 20)
@@ -8612,7 +8675,7 @@ function renderCellar() {
                 ${qtyBadge}
                 <span style="font-size:0.75rem; color:var(--on-surface-variant); font-weight:600;">Added ${escapeHtml(b.addedAt || 'Recently')}</span>
               </div>
-              <div style="font-weight:800; font-size:1rem; color:var(--on-surface);">${escapeHtml(b.vintage || '')} ${escapeHtml(b.producer)} — ${escapeHtml(b.name)}</div>
+              <div style="font-weight:800; font-size:1rem; color:var(--on-surface);">${escapeHtml(b.vintage || '')} ${escapeHtml(b.producer)}${b.brandLabel ? ` · ${escapeHtml(b.brandLabel)}` : ''} — ${escapeHtml(b.name)}</div>
               <div style="font-size:0.8rem; color:var(--on-surface-variant); margin-top:2px;">
                 ${b.varietal ? `<strong>${escapeHtml(b.varietal)}</strong> · ` : ''}${escapeHtml(b.appellation || 'Cellared')} · <strong style="color:#15803d;">${priceText}</strong>
               </div>
@@ -11654,6 +11717,7 @@ function closeAddCustomBottleModal() {
 function saveCustomCellarBottle(e) {
   if (e && e.preventDefault) e.preventDefault();
   const prod = (document.getElementById('customProducer')?.value || '').trim();
+  const brandLabel = (document.getElementById('customBrandLabel')?.value || '').trim();
   const wineName = (document.getElementById('customWineName')?.value || '').trim();
   const vintage = (document.getElementById('customVintage')?.value || '').trim();
   const varietal = (document.getElementById('customVarietal')?.value || '').trim();
@@ -11671,6 +11735,7 @@ function saveCustomCellarBottle(e) {
     id: 'custom-' + Date.now(),
     isCustom: true,
     producer: prod,
+    brandLabel: brandLabel,
     name: wineName,
     vintage: vintage || 'NV',
     varietal: varietal,
@@ -11686,7 +11751,8 @@ function saveCustomCellarBottle(e) {
   saveState();
   closeAddCustomBottleCard();
   renderCellar();
-  showToast(`🍾 Added "${prod} ${wineName}" to your Virtual Cellar!`);
+  const displayLabel = brandLabel ? `${prod} (${brandLabel}) ${wineName}` : `${prod} ${wineName}`;
+  showToast(`🍾 Added "${displayLabel}" to your Virtual Cellar!`);
 }
 
 function removeCustomCellarBottle(bottleId) {
