@@ -13490,20 +13490,46 @@ function calculateSommelierValuePick(pool, topPick, budget, food, isSplitTable) 
 
     // 2. High QPR Appellations, grapes, and regions celebrated by sommeliers for punching 2x-3x above price
     const qprKeywords = [
-      { regex: /\b(beaujolais|morgon|fleurie|moulin|brouilly|julienas|chenas|regnie)\b/i, category: 'Cru Beaujolais (Gamay)', reason: 'Pink granite soil Gamay delivers red-fruited elegance and silky low tannins comparable to Premier Cru Burgundy at one-third the price, with low restaurant markup.' },
-      { regex: /\b(etna rosso|etna bianco|etna|nerello mascalese|carricante)\b/i, category: 'Mount Etna Volcanic (Sicily)', reason: 'High-elevation volcanic Nerello Mascalese / Carricante offers Burgundy-like aromatics and saline minerality, dodging commercial California markups.' },
-      { regex: /\b(rioja|crianza|reserva|vina ardanza|muga|vina tondonia|faustino)\b/i, category: 'Spanish Rioja Reserva (Tempranillo)', reason: 'Extended American/French oak and bottle aging gives savory leather, dried cherry, and soft tannins that drink like $150 aged Bordeaux for half the cost.' },
-      { regex: /\b(chinon|saumur|bourgueil|vouvray|muscadet|sevre et maine|sevre-et-maine|savennieres)\b/i, category: 'Loire Valley Heritage', reason: 'Unmatched food-pairing acidity and organic estate pedigree without the prestige pricing of Côte d\'Or Burgundy.' },
-      { regex: /\b(barbera d\'alba|barbera d\'asti|barbera|langhe nebbiolo|roero|gattinara)\b/i, category: 'Piedmont Artisan', reason: 'Delivers vivid dark cherry fruit and soaring food acidity to match rich dining without the $200+ Barolo price tag.' },
-      { regex: /\b(chianti classico|rosso di montalcino|morellino|montefalco)\b/i, category: 'Tuscan Hilltown Sangiovese', reason: 'Historic Sangiovese estate bottlings with authentic chalky structure and cherry tartness that outshine heavily marked-up commercial Super Tuscans.' },
-      { regex: /\b(crozes-hermitage|saint-joseph|st-joseph|cotes du rhone|côtes du rhône|gigondas|vacqueyras)\b/i, category: 'Rhône Valley Syrah / Grenache', reason: 'Cracked black pepper, smoked olive, and herbal garrigue that elevate roasted meats without Hermitage/Côte-Rôtie pricing.' },
-      { regex: /\b(albarino|albariño|txakoli|txakolina|bierzo|mencia|mencía)\b/i, category: 'Northwest Spain Coastal', reason: 'Saline granite minerality and crisp stone-fruit acidity that match seafood better than $80+ commercial Chardonnays.' },
-      { regex: /\b(gruner|grüner veltliner|kremstal|kamptal|wachau|riesling)\b/i, category: 'Austrian / German Terroir', reason: 'Laser-focus acid and white pepper complexity that sommeliers consider the greatest white wine values in fine dining.' },
-      { regex: /\b(cava|corpinnat|cremant|crémant|franciacorta)\b/i, category: 'Méthode Traditionnelle Sparkling', reason: 'Traditional bottle-fermented bubbles with brioche lees complexity at a fraction of Grande Marque Champagne prices.' }
+      { color: 'red', regex: /\b(beaujolais|morgon|fleurie|moulin|brouilly|julienas|chenas|regnie)\b/i, category: 'Cru Beaujolais (Gamay)', reason: 'Pink granite soil Gamay delivers red-fruited elegance and silky low tannins comparable to Premier Cru Burgundy at one-third the price, with low restaurant markup.' },
+      { color: 'red', regex: /\b(etna rosso|nerello mascalese)\b/i, category: 'Mount Etna Rosso (Sicily)', reason: 'High-elevation volcanic Nerello Mascalese offers Burgundy-like aromatics and fine-grained tannins, dodging commercial California markups.' },
+      { color: 'white', regex: /\b(etna bianco|carricante)\b/i, category: 'Mount Etna Bianco (Sicily)', reason: 'High-elevation volcanic Carricante delivers crisp saline minerality and orchard-fruit lift at a fraction of prestige white Burgundy pricing.' },
+      { color: 'red', regex: /\b(rioja|crianza|reserva|vina ardanza|muga|vina tondonia|faustino)\b/i, category: 'Spanish Rioja Reserva (Tempranillo)', reason: 'Extended American/French oak and bottle aging gives savory leather, dried cherry, and soft tannins that drink like $150 aged Bordeaux for half the cost.' },
+      { color: 'red', regex: /\b(chinon|saumur|bourgueil)\b/i, category: 'Loire Valley Cabernet Franc', reason: 'Savory red fruit, graphite minerality, and food-friendly structure without the prestige pricing of Côte d\'Or Burgundy or Napa.' },
+      { color: 'white', regex: /\b(vouvray|muscadet|sevre et maine|sevre-et-maine|savennieres)\b/i, category: 'Loire Valley Heritage White', reason: 'Unmatched food-pairing acidity and organic estate pedigree without the prestige pricing of Côte d\'Or Burgundy.' },
+      { color: 'red', regex: /\b(barbera d\'alba|barbera d\'asti|barbera|langhe nebbiolo|roero|gattinara)\b/i, category: 'Piedmont Artisan', reason: 'Delivers vivid dark cherry fruit and soaring food acidity to match rich dining without the $200+ Barolo price tag.' },
+      { color: 'red', regex: /\b(chianti classico|rosso di montalcino|morellino|montefalco)\b/i, category: 'Tuscan Hilltown Sangiovese', reason: 'Historic Sangiovese estate bottlings with authentic chalky structure and cherry tartness that outshine heavily marked-up commercial Super Tuscans.' },
+      { color: 'red', regex: /\b(crozes-hermitage|saint-joseph|st-joseph|cotes du rhone|côtes du rhône|gigondas|vacqueyras)\b/i, category: 'Rhône Valley Syrah / Grenache', reason: 'Cracked black pepper, smoked olive, and herbal garrigue that elevate roasted meats without Hermitage/Côte-Rôtie pricing.' },
+      { color: 'red', regex: /\b(bierzo|mencia|mencía)\b/i, category: 'Northwest Spain Bierzo (Mencía)', reason: 'Mountain-grown Mencía combines dark berry depth with crisp slate acidity and low restaurant markups.' },
+      { color: 'white', regex: /\b(albarino|albariño|txakoli|txakolina)\b/i, category: 'Northwest Spain Coastal', reason: 'Saline granite minerality and crisp stone-fruit acidity that match seafood better than $80+ commercial Chardonnays.' },
+      { color: 'white', regex: /\b(gruner|grüner veltliner|kremstal|kamptal|wachau|riesling)\b/i, category: 'Austrian / German Terroir', reason: 'Laser-focus acid and white pepper complexity that sommeliers consider the greatest white wine values in fine dining.' },
+      { color: 'sparkling', regex: /\b(cava|corpinnat|cremant|crémant|franciacorta)\b/i, category: 'Méthode Traditionnelle Sparkling', reason: 'Traditional bottle-fermented bubbles with brioche lees complexity at a fraction of Grande Marque Champagne prices.' }
     ];
 
     // Filter candidate pool: exclude trophy brands
     let candidates = pool.filter(w => !trophyRegex.test(w.lowerText || (w.rawLine || '').toLowerCase()));
+
+    // Align candidates with the selected entrée when not in Split Table mode
+    const foodStr = String(food || '');
+    const isRedFood = !isSplitTable && (/^(Steak|Lamb|Pork|Pasta|Veal)$/i.test(foodStr) || /\b(steak|beef|tenderloin|filet|ribeye|sirloin|lamb|pork|pasta|ragu|venison|short rib)\b/i.test(foodStr));
+    const isSeafoodFood = !isSplitTable && (/^(Seafood|Salad)$/i.test(foodStr) || /\b(seafood|fish|salmon|halibut|oyster|lobster|crab|scallop|shrimp)\b/i.test(foodStr));
+
+    const whiteOrSparklingRegex = /\b(white|riesling|chardonnay|sauvignon blanc|chablis|pinot grigio|pinot gris|sancerre|albarino|albariño|txakoli|muscadet|vouvray|savennieres|gruner|grüner|chenin|viognier|vermentino|carricante|etna bianco|prosecco|champagne|cava|corpinnat|cremant|crémant|franciacorta|moscato|gewurztraminer|torrontes|albariño)\b/i;
+    const redWineRegex = /\b(red|cabernet|bordeaux|merlot|syrah|shiraz|rioja|tempranillo|chianti|sangiovese|malbec|zinfandel|barolo|brunello|nebbiolo|amarone|pinot noir|grenache|gamay|beaujolais|morgon|fleurie|etna rosso|barbera|chinon|bourgueil|gigondas|vacqueyras|mencia|mencía|cotes du rhone|côtes du rhône)\b/i;
+    const heavyRedRegex = /\b(cabernet|bordeaux|syrah|shiraz|malbec|barolo|brunello|zinfandel|petite sirah|tannat|amarone)\b/i;
+
+    if (isRedFood) {
+      const nonWhite = candidates.filter(w => {
+        const lt = w.lowerText || (w.rawLine || '').toLowerCase();
+        return !whiteOrSparklingRegex.test(lt);
+      });
+      if (nonWhite.length > 0) candidates = nonWhite;
+    } else if (isSeafoodFood) {
+      const seafoodFriendly = candidates.filter(w => {
+        const lt = w.lowerText || (w.rawLine || '').toLowerCase();
+        return !heavyRedRegex.test(lt);
+      });
+      if (seafoodFriendly.length > 0) candidates = seafoodFriendly;
+    }
 
     // If budget specified, respect it
     if (budget > 0) {
@@ -13511,12 +13537,14 @@ function calculateSommelierValuePick(pool, topPick, budget, food, isSplitTable) 
       if (budgetMatched.length > 0) candidates = budgetMatched;
     }
 
-    // Score candidates based on QPR tier match and price sanity
+    // Score candidates based on QPR tier match, food alignment, and price sanity
     let scoredCandidates = [];
     for (let w of candidates) {
       const lt = w.lowerText || (w.rawLine || '').toLowerCase();
       let matchedQpr = null;
       for (let q of qprKeywords) {
+        if (isRedFood && q.color !== 'red') continue;
+        if (isSeafoodFood && q.color === 'red') continue;
         if (q.regex.test(lt)) {
           matchedQpr = q;
           break;
@@ -13531,6 +13559,9 @@ function calculateSommelierValuePick(pool, topPick, budget, food, isSplitTable) 
       if (matchedQpr) {
         qprScore += 35;
       }
+      if (isRedFood && redWineRegex.test(lt)) qprScore += 12;
+      if (isSeafoodFood && whiteOrSparklingRegex.test(lt)) qprScore += 12;
+
       // Sweet spot pricing bonus ($40 - $95)
       if (p >= 40 && p <= 95) qprScore += 15;
       else if (p > 95 && p <= 140) qprScore += 5;
