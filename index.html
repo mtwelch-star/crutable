@@ -8906,13 +8906,31 @@ function getTerroirBannerPath(w) {
     .filter(Boolean).join(' ').toLowerCase();
   const wType = String((w && w.type) || '').toLowerCase();
 
-  if (/italy|italia|tuscany|toscana|brunello|chianti|piedmont|piemonte|barolo|barbaresco|veneto|amarone|valpolicella|spain|rioja|ribera|priorat|portugal|douro|greece|israel|mediterranean/.test(geo)) {
+  if (/champagne|epernay|épernay|reims|cremant|crémant/.test(geo) || wType.includes('sparkling')) {
+    return '/images/banner-champagne.jpg';
+  }
+  if (/bordeaux|pauillac|margaux|st-julien|saint-julien|saint-est|st-est|pomerol|saint-emilion|saint-émilion|graves|pessac|medoc|médoc|sauternes|haut-medoc/.test(geo)) {
+    return '/images/banner-bordeaux.jpg';
+  }
+  if (/rhone|rhône|cote-rotie|côte-rôtie|hermitage|crozes|chateauneuf|châteauneuf|gigondas|vacqueyras|cornas|saint-joseph|languedoc|provence|santorini|greece/.test(geo)) {
+    return '/images/banner-rhone.jpg';
+  }
+  if (/spain|españa|rioja|ribera|priorat|bierzo|rias baixas|rías baixas|albarino|albariño|portugal|douro|tempranillo/.test(geo)) {
+    return '/images/banner-rioja.jpg';
+  }
+  if (/oregon|willamette|dundee|ribbon ridge|chehalem|washington|columbia|walla walla/.test(geo)) {
+    return '/images/banner-oregon.jpg';
+  }
+  if (/new zealand|marlborough|hawke|central otago|australia|barossa|margaret river|coonawarra|mclaren|argentina|mendoza|chile|south africa|stellenbosch/.test(geo)) {
+    return '/images/banner-marlborough.jpg';
+  }
+  if (/italy|italia|tuscany|toscana|brunello|montalcino|chianti|piedmont|piemonte|barolo|barbaresco|barbera|veneto|amarone|valpolicella|etna|sicily|alto adige|israel|mediterranean/.test(geo)) {
     return '/images/banner-tuscany.jpg';
   }
-  if (/champagne|chablis|oregon|willamette|dundee|washington|columbia|new zealand|marlborough|mosel|sancerre|loire|sonoma coast|russian river|santa barbara|anderson valley|alsace/.test(geo) || wType.includes('sparkling') || wType.includes('white')) {
+  if (/chablis|sancerre|loire|touraine|muscadet|vouvray|alsace|sonoma coast|russian river|santa barbara|sta\. rita|anderson valley|carneros|monterey|new york|finger lakes/.test(geo) || wType.includes('white')) {
     return '/images/banner-coastal.jpg';
   }
-  if (/france|burgundy|bourgogne|bordeaux|pauillac|margaux|st-julien|saint-est|pomerol|rhone|rhône|côte|cote de|beaune|nuits|volnay|meursault|germany|austria/.test(geo)) {
+  if (/france|burgundy|bourgogne|beaujolais|morgon|fleurie|côte|cote de|beaune|nuits|volnay|meursault|puligny|chassagne|gevrey|germany|mosel|rheingau|austria|wachau|kremstal|kamptal/.test(geo)) {
     return '/images/banner-burgundy.jpg';
   }
   return '/images/banner-napa.jpg';
