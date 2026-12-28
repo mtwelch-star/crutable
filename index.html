@@ -4861,7 +4861,7 @@ const DEFAULT_STATE = {
   generalSauce: 'balanced',
   generalFormat: 'bottle',
   selectedFood: null,
-  menuScanQuery: `Dry-Aged Ribeye with Peppercorn Crust`,
+  menuScanQuery: null,
   menuUploadedWines: [],
   menuUploadedFileName: '',
   menuScanServiceFormat: 'bottle',
@@ -6393,7 +6393,7 @@ function renderScenarioWorkspace() {
             <div class="input-row" style="margin-bottom:12px;">
               <div class="input-group" style="flex:2;">
                 <label for="menuScanInput" class="field-label">Entrée Name or Key Ingredients</label>
-                <input type="text" id="menuScanInput" class="text-input" placeholder="e.g. Pan-Roasted Duck Breast with Cherry Demi-Glace" value="${escapeHtml(appState.menuScanQuery || '')}">
+                <input type="text" id="menuScanInput" class="text-input" placeholder="e.g. Pan-Roasted Duck Breast with Cherry Demi-Glace" value="${escapeHtml(appState.menuScanQuery || '')}" oninput="appState.menuScanQuery=this.value">
               </div>
             </div>
           `}
@@ -7114,6 +7114,10 @@ async function handleDiningOutMenuUpload(event) {
     const wines = parseWineListFromText(extractedText, file.name);
     appState.menuUploadedWines = wines;
     appState.menuUploadedFileName = file.name;
+    if ((appState.menuScanQuery || '').trim() === 'Dry-Aged Ribeye with Peppercorn Crust') {
+      appState.menuScanQuery = null;
+    }
+    appState.menuScanResult = null;
     saveState();
     renderScenarioWorkspace();
 
@@ -7125,7 +7129,7 @@ async function handleDiningOutMenuUpload(event) {
       if (typeof showToast === 'function') {
         showToast(`📸 Extracted ${wines.length} wines from ${file.name}!`);
       }
-      if (appState.menuScanQuery) {
+      if ((appState.menuScanQuery || '').trim()) {
         executeMenuScan();
       }
     } else {
@@ -7292,7 +7296,8 @@ function executeMenuScan() {
 
   const text = (appState.menuScanQuery || '').trim();
   if (!text) {
-    alert('Please enter an entrée or food choice.');
+    alert('Please enter an entrée or food choice to complete the pairing match.');
+    if (inp && typeof inp.focus === 'function') inp.focus();
     return;
   }
 
