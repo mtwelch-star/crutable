@@ -6401,12 +6401,12 @@ function renderScenarioWorkspace() {
           <!-- Target Budget and Service Format (Shared by both single and split-table modes) -->
           <div class="input-row" style="margin-bottom:12px;">
             <div class="input-group" style="flex:1;">
-              <label for="diningTargetBudget" class="field-label">Max Bottle Budget ($)</label>
+              <label for="diningTargetBudget" class="field-label" id="diningBudgetLabel">${appState.menuScanServiceFormat==='glass' ? 'Max Glass Budget ($)' : 'Max Bottle Budget ($)'}</label>
               <input type="number" id="diningTargetBudget" class="text-input" placeholder="No limit" value="${appState.customBudget || ''}" min="1">
             </div>
             <div class="input-group" style="flex:1;">
               <label for="diningServiceFormat" class="field-label">Service Format</label>
-              <select id="diningServiceFormat" class="select-input" onchange="appState.menuScanServiceFormat=this.value">
+              <select id="diningServiceFormat" class="select-input" onchange="appState.menuScanServiceFormat=this.value; const bl=document.getElementById('diningBudgetLabel'); if(bl) bl.textContent=(this.value==='glass'?'Max Glass Budget ($)':'Max Bottle Budget ($)');">
                 <option value="bottle" ${appState.menuScanServiceFormat==='bottle'?'selected':''}>🍾 Shared Bottle (Table Match)</option>
                 <option value="glass" ${appState.menuScanServiceFormat==='glass'?'selected':''}>🍷 By The Glass</option>
               </select>
@@ -6457,13 +6457,13 @@ function renderScenarioWorkspace() {
               <!-- Featured Bridge Wine Name -->
               <div style="margin-bottom:12px;">
                 <div style="font-size:11px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px;">
-                  ${appState.menuScanResult.isMenuMatch ? 'Selected Bottle from Scanned Restaurant Wine Menu:' : 'Recommended Bridge Varietals:'}
+                  ${appState.menuScanResult.isMenuMatch ? (appState.menuScanResult.serviceFormat === 'glass' ? 'Selected Glass Pour from Scanned Restaurant Wine Menu:' : 'Selected Bottle from Scanned Restaurant Wine Menu:') : 'Recommended Bridge Varietals:'}
                 </div>
                 <div style="font-size:1.35rem; font-family:var(--font-headline); font-weight:800; color:#fbbf24; margin:3px 0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                   <span>🍷 ${escapeHtml(appState.menuScanResult.recommendedWine.rawLine)}</span>
                   ${(() => { const r = extractVintageRadarFromLine(appState.menuScanResult.recommendedWine.rawLine); return r ? renderVintageRadarBadge(r) : ''; })()}
                 </div>
-                ${appState.menuScanResult.recommendedWine.price ? `<span style="font-size:12px; font-weight:800; color:#38bdf8; background:#0c4a6e; padding:2px 8px; border-radius:4px; border:1px solid #0284c7;">$${appState.menuScanResult.recommendedWine.price} on Menu</span>` : ''}
+                ${appState.menuScanResult.recommendedWine.price ? `<span style="font-size:12px; font-weight:800; color:#38bdf8; background:#0c4a6e; padding:2px 8px; border-radius:4px; border:1px solid #0284c7;">$${appState.menuScanResult.recommendedWine.price}${appState.menuScanResult.recommendedWine.priceUnit === 'glass' ? ' / glass' : ''} on Menu</span>` : ''}
               </div>
 
               <!-- Rationale -->
@@ -6501,7 +6501,7 @@ function renderScenarioWorkspace() {
                     <div style="font-size:1.05rem; font-weight:800; color:#ffffff; font-family:var(--font-headline);">
                       🍷 ${escapeHtml(appState.menuScanResult.valuePick.rawLine)}
                     </div>
-                    ${appState.menuScanResult.valuePick.price ? `<span style="font-size:12px; font-weight:800; color:#6ee7b7; background:#065f46; padding:2px 8px; border-radius:4px; border:1px solid #10b981;">$${appState.menuScanResult.valuePick.price} on Menu</span>` : ''}
+                    ${appState.menuScanResult.valuePick.price ? `<span style="font-size:12px; font-weight:800; color:#6ee7b7; background:#065f46; padding:2px 8px; border-radius:4px; border:1px solid #10b981;">$${appState.menuScanResult.valuePick.price}${appState.menuScanResult.valuePick.priceUnit === 'glass' ? ' / glass' : ''} on Menu</span>` : ''}
                   </div>
 
                   <div style="font-size:11px; color:#a7f3d0; margin-bottom:6px; display:flex; gap:8px; flex-wrap:wrap;">
@@ -6531,7 +6531,7 @@ function renderScenarioWorkspace() {
                     ${appState.menuScanResult.alternativeWines.map(alt => `
                       <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.06); border:1px solid #334155; padding:8px 12px; border-radius:6px; font-size:0.84rem;">
                         <span style="color:#f8fafc; font-weight:600; display:inline-flex; align-items:center; gap:6px;">🍷 ${escapeHtml(alt.rawLine)} ${(() => { const r = extractVintageRadarFromLine(alt.rawLine); return r ? renderVintageRadarBadge(r) : ''; })()}</span>
-                        ${alt.price ? `<span style="font-weight:800; color:#38bdf8;">$${alt.price}</span>` : ''}
+                        ${alt.price ? `<span style="font-weight:800; color:#38bdf8;">$${alt.price}${alt.priceUnit === 'glass' ? ' / gls' : ''}</span>` : ''}
                       </div>
                     `).join('')}
                   </div>
@@ -6551,7 +6551,7 @@ function renderScenarioWorkspace() {
                       <span>${escapeHtml(appState.menuScanResult.recommendedWine.rawLine)}</span>
                       ${(() => { const r = extractVintageRadarFromLine(appState.menuScanResult.recommendedWine.rawLine); return r ? renderVintageRadarBadge(r) : ''; })()}
                     </h3>
-                    ${appState.menuScanResult.recommendedWine.price ? `<span class="tier-pill" style="font-size:0.8rem; font-weight:800;">$${appState.menuScanResult.recommendedWine.price} on Menu</span>` : ''}
+                    ${appState.menuScanResult.recommendedWine.price ? `<span class="tier-pill" style="font-size:0.8rem; font-weight:800;">$${appState.menuScanResult.recommendedWine.price}${appState.menuScanResult.recommendedWine.priceUnit === 'glass' ? ' / glass' : ''} on Menu</span>` : ''}
                   </div>
                 </div>
               ` : ''}
@@ -6588,7 +6588,7 @@ function renderScenarioWorkspace() {
                     🍷 ${escapeHtml(appState.menuScanResult.valuePick.rawLine)}
                     ${(() => { const r = extractVintageRadarFromLine(appState.menuScanResult.valuePick.rawLine); return r ? renderVintageRadarBadge(r) : ''; })()}
                   </div>
-                  ${appState.menuScanResult.valuePick.price ? `<span style="font-size:12px; font-weight:800; color:#6ee7b7; background:#065f46; padding:2px 8px; border-radius:4px; border:1px solid #10b981;">$${appState.menuScanResult.valuePick.price} on Menu</span>` : ''}
+                  ${appState.menuScanResult.valuePick.price ? `<span style="font-size:12px; font-weight:800; color:#6ee7b7; background:#065f46; padding:2px 8px; border-radius:4px; border:1px solid #10b981;">$${appState.menuScanResult.valuePick.price}${appState.menuScanResult.valuePick.priceUnit === 'glass' ? ' / glass' : ''} on Menu</span>` : ''}
                 </div>
 
                 <div style="font-size:11px; color:#a7f3d0; margin-bottom:6px; display:flex; gap:8px; flex-wrap:wrap;">
@@ -6617,7 +6617,7 @@ function renderScenarioWorkspace() {
                     ${appState.menuScanResult.alternativeWines.map(alt => `
                       <div style="display:flex; justify-content:space-between; align-items:center; background:#ffffff; border:1px solid var(--outline-variant); padding:6px 10px; border-radius:6px; font-size:0.8rem;">
                         <span style="font-weight:600; color:var(--on-surface); display:inline-flex; align-items:center; gap:6px;">🍷 ${escapeHtml(alt.rawLine)} ${(() => { const r = extractVintageRadarFromLine(alt.rawLine); return r ? renderVintageRadarBadge(r) : ''; })()}</span>
-                        ${alt.price ? `<span style="font-weight:700; color:var(--primary);">$${alt.price}</span>` : ''}
+                        ${alt.price ? `<span style="font-weight:700; color:var(--primary);">$${alt.price}${alt.priceUnit === 'glass' ? ' / gls' : ''}</span>` : ''}
                       </div>
                     `).join('')}
                   </div>
@@ -7175,15 +7175,25 @@ function executeMenuScan() {
 
     if (hasUploadedMenu) {
       let pool = [...appState.menuUploadedWines];
-
-      if (budget > 0) {
-        const budgetMatched = pool.filter(w => (w.price && w.price <= budget) || (w.bottlePrice && w.bottlePrice <= budget));
-        if (budgetMatched.length > 0) pool = budgetMatched;
-      }
+      let noGlassFound = false;
 
       if (isGlassPreferred) {
-        const glassMatched = pool.filter(w => w.isGlass || (w.price && w.price <= 25));
-        if (glassMatched.length > 0) pool = glassMatched;
+        const glassMatched = pool.filter(w => w.isGlass || (w.glassPrice && w.glassPrice > 0) || (w.price && w.price <= 30));
+        if (glassMatched.length > 0) {
+          pool = glassMatched.map(w => {
+            const gPrice = (w.glassPrice && w.glassPrice > 0) ? w.glassPrice : ((w.price && w.price <= 30) ? w.price : null);
+            return { ...w, price: gPrice, priceUnit: gPrice ? 'glass' : w.priceUnit };
+          });
+        } else {
+          noGlassFound = true;
+        }
+      } else {
+        pool = pool.map(w => ({ ...w, price: w.bottlePrice || w.price, priceUnit: 'bottle' }));
+      }
+
+      if (budget > 0) {
+        const budgetMatched = pool.filter(w => w.price && w.price <= budget);
+        if (budgetMatched.length > 0) pool = budgetMatched;
       }
 
       // Score pool specifically for bridge attributes
@@ -7224,13 +7234,18 @@ function executeMenuScan() {
       scoredPool.sort((a, b) => b.matchScore - a.matchScore);
       const topPick = scoredPool[0] || pool[0];
       const alternates = scoredPool.slice(1, 4);
-      const valuePick = calculateSommelierValuePick(pool, topPick, budget, d1Protein, true);
+      const valuePick = calculateSommelierValuePick(pool, topPick, budget, d1Protein, true, isGlassPreferred);
 
-      const serverScript = `Our table is split tonight between ${d1Dish} (${d1Protein}) and ${d2Dish} (${d2Protein}). Could you please pour us the ${topPick.rawLine} from your wine list? We chose it as our table bridge bottle because its high food acidity and low tannins respect the seafood while having enough palate structure for the meat.`;
+      const serverScript = isGlassPreferred
+        ? `Our table is split tonight between ${d1Dish} (${d1Protein}) and ${d2Dish} (${d2Protein}). Could you please pour us glasses of the ${topPick.rawLine} from your by-the-glass list? We chose it because its high food acidity and low tannins respect the seafood while having enough palate structure for the meat.`
+        : `Our table is split tonight between ${d1Dish} (${d1Protein}) and ${d2Dish} (${d2Protein}). Could you please pour us the ${topPick.rawLine} from your wine list? We chose it as our table bridge bottle because its high food acidity and low tannins respect the seafood while having enough palate structure for the meat.`;
+
+      const glassWarning = (isGlassPreferred && noGlassFound) ? `<div style="margin-bottom:8px; padding:6px 10px; background:rgba(245,158,11,0.18); border:1px solid #f59e0b; border-radius:6px; color:#fde68a; font-size:0.8rem;">⚠️ No dedicated By-the-Glass pours were detected on your scanned menu—showing bottle selections below.</div>` : '';
 
       appState.menuScanResult = {
         isMenuMatch: true,
         isBridgeMatch: true,
+        serviceFormat: isGlassPreferred ? 'glass' : 'bottle',
         bridgeData: bridge,
         diner1Dish: d1Dish,
         diner2Dish: d2Dish,
@@ -7240,11 +7255,11 @@ function executeMenuScan() {
         valuePick: valuePick,
         alternativeWines: alternates,
         serverScript: serverScript,
-        rationale: `Lino analyzed your uploaded restaurant wine list (${appState.menuUploadedWines.length} selections) for a table compromise between <strong>${escapeHtml(d1Dish)}</strong> and <strong>${escapeHtml(d2Dish)}</strong>. <strong>${escapeHtml(topPick.rawLine)}</strong> was selected as the optimal Bridge Bottle: it delivers the structural acidity needed to complement ${d1Protein} without metallic friction, while providing the red fruit depth and palate weight to accompany ${d2Protein}.`
+        rationale: `${glassWarning}Lino analyzed your uploaded restaurant wine list (${appState.menuUploadedWines.length} selections) for a table compromise between <strong>${escapeHtml(d1Dish)}</strong> and <strong>${escapeHtml(d2Dish)}</strong>. <strong>${escapeHtml(topPick.rawLine)}</strong> was selected as the optimal ${isGlassPreferred ? 'By-the-Glass Bridge' : 'Bridge Bottle'}: it delivers the structural acidity needed to complement ${d1Protein} without metallic friction, while providing the red fruit depth and palate weight to accompany ${d2Protein}.`
       };
     } else {
       // Fallback benchmark guidance when no menu photo has been uploaded yet
-      const valuePick = calculateSommelierValuePick([], null, budget, d1Protein, true);
+      const valuePick = calculateSommelierValuePick([], null, budget, d1Protein, true, isGlassPreferred);
       const serverScript = `Our table is split tonight between ${d1Dish} (${d1Protein}) and ${d2Dish} (${d2Protein}). Could you recommend ${bridge.serverScriptClause}${budget > 0 ? ', under $' + budget : ''}?`;
 
       appState.menuScanResult = {
@@ -7305,15 +7320,25 @@ function executeMenuScan() {
 
   if (hasUploadedMenu) {
     let pool = [...appState.menuUploadedWines];
-
-    if (budget > 0) {
-      const budgetMatched = pool.filter(w => (w.price && w.price <= budget) || (w.bottlePrice && w.bottlePrice <= budget));
-      if (budgetMatched.length > 0) pool = budgetMatched;
-    }
+    let noGlassFound = false;
 
     if (isGlassPreferred) {
-      const glassMatched = pool.filter(w => w.isGlass || (w.price && w.price <= 25));
-      if (glassMatched.length > 0) pool = glassMatched;
+      const glassMatched = pool.filter(w => w.isGlass || (w.glassPrice && w.glassPrice > 0) || (w.price && w.price <= 30));
+      if (glassMatched.length > 0) {
+        pool = glassMatched.map(w => {
+          const gPrice = (w.glassPrice && w.glassPrice > 0) ? w.glassPrice : ((w.price && w.price <= 30) ? w.price : null);
+          return { ...w, price: gPrice, priceUnit: gPrice ? 'glass' : w.priceUnit };
+        });
+      } else {
+        noGlassFound = true;
+      }
+    } else {
+      pool = pool.map(w => ({ ...w, price: w.bottlePrice || w.price, priceUnit: 'bottle' }));
+    }
+
+    if (budget > 0) {
+      const budgetMatched = pool.filter(w => w.price && w.price <= budget);
+      if (budgetMatched.length > 0) pool = budgetMatched;
     }
 
     const isRedFood = ['Steak', 'Lamb', 'Pork', 'Pasta'].includes(food);
@@ -7333,15 +7358,20 @@ function executeMenuScan() {
     scoredPool.sort((a, b) => b.matchScore - a.matchScore);
     const topPick = scoredPool[0];
     const alternates = scoredPool.slice(1, 4);
-    const valuePick = calculateSommelierValuePick(pool, topPick, budget, food, false);
+    const valuePick = calculateSommelierValuePick(pool, topPick, budget, food, false, isGlassPreferred);
+
+    const glassWarning = (isGlassPreferred && noGlassFound) ? `<div style="margin-bottom:8px; padding:6px 10px; background:#fef3c7; border:1px solid #f59e0b; border-radius:6px; color:#92400e; font-size:0.8rem;">⚠️ No dedicated By-the-Glass pours were detected on your scanned menu—showing bottle selections below.</div>` : '';
 
     appState.menuScanResult = {
       isMenuMatch: true,
+      serviceFormat: isGlassPreferred ? 'glass' : 'bottle',
       recommendedWine: topPick,
       valuePick: valuePick,
       alternativeWines: alternates,
-      serverScript: `We're ordering the ${text}. Could you please pour us the ${topPick.rawLine}? We're looking for that exact balance of structure and palate freshness.`,
-      rationale: `Lino analyzed your uploaded restaurant wine list (${appState.menuUploadedWines.length} selections) and selected <strong>${escapeHtml(topPick.rawLine)}</strong> as the highest-scoring pairing for your ${text}. It provides optimal acidity and tannin structure to elevate this dish.`
+      serverScript: isGlassPreferred
+        ? `We're ordering the ${text}. Could you please pour us a glass of the ${topPick.rawLine}? We're looking for that exact balance of structure and palate freshness.`
+        : `We're ordering the ${text}. Could you please pour us the ${topPick.rawLine}? We're looking for that exact balance of structure and palate freshness.`,
+      rationale: `${glassWarning}Lino analyzed your uploaded restaurant wine list (${appState.menuUploadedWines.length} selections) and selected <strong>${escapeHtml(topPick.rawLine)}</strong> as the highest-scoring ${isGlassPreferred ? 'by-the-glass ' : ''}pairing for your ${text}. It provides optimal acidity and tannin structure to elevate this dish.`
     };
 
   } else {
@@ -7385,7 +7415,7 @@ function executeMenuScan() {
     };
 
     const choice = scripts[food] || scripts.Steak;
-    const valuePick = calculateSommelierValuePick([], null, budget, food, false);
+    const valuePick = calculateSommelierValuePick([], null, budget, food, false, isGlassPreferred);
     appState.menuScanResult = {
       isMenuMatch: false,
       recommendedWine: { rawLine: choice.rec, price: null },
@@ -13729,7 +13759,7 @@ function openGeneralServerScriptModal() {
 // SOMMELIER'S INSIDER VALUE PICK & HIGH-QPR RADAR ENGINE (v55)
 // ==============================================================================
 
-function calculateSommelierValuePick(pool, topPick, budget, food, isSplitTable) {
+function calculateSommelierValuePick(pool, topPick, budget, food, isSplitTable, isGlassPreferred) {
   if (Array.isArray(pool) && pool.length > 0) {
     // 1. Trophy brand regex to exclude from being "insider value picks" (these carry high 3.5x - 4x markups)
     const trophyRegex = /\b(caymus|silver oak|opus one|screaming eagle|insignia|quintessa|far niente|duckhorn|rombauer|meiomi|kendall jackson|santa margherita|whispering angel|veuve clicquot|dom perignon|krug|cristal|ace of spades|belle glos|prisoner|orin swift)\b/i;
@@ -13779,7 +13809,7 @@ function calculateSommelierValuePick(pool, topPick, budget, food, isSplitTable) 
 
     // If budget specified, respect it
     if (budget > 0) {
-      const budgetMatched = candidates.filter(w => (w.price && w.price <= budget) || (w.bottlePrice && w.bottlePrice <= budget));
+      const budgetMatched = candidates.filter(w => isGlassPreferred ? ((w.glassPrice && w.glassPrice <= budget) || (w.price && w.price <= budget)) : ((w.price && w.price <= budget) || (w.bottlePrice && w.bottlePrice <= budget)));
       if (budgetMatched.length > 0) candidates = budgetMatched;
     }
 
@@ -13797,10 +13827,10 @@ function calculateSommelierValuePick(pool, topPick, budget, food, isSplitTable) 
         }
       }
 
-      const p = w.price || w.bottlePrice || 0;
+      const p = isGlassPreferred ? (w.glassPrice || (w.price && w.price <= 30 ? w.price : 0)) : (w.bottlePrice || w.price || 0);
       let qprScore = 0;
-      let estRetail = p > 0 ? Math.round(p / 2.0) : 35;
-      let markupRatio = p > 0 ? (p / (estRetail || 1)).toFixed(1) + 'x' : '1.9x';
+      let estRetail = isGlassPreferred ? (p > 0 ? Math.round(p * 1.15) : 18) : (p > 0 ? Math.round(p / 2.0) : 35);
+      let markupRatio = isGlassPreferred ? '~1x bottle retail' : (p > 0 ? (p / (estRetail || 1)).toFixed(1) + 'x' : '1.9x');
 
       if (matchedQpr) {
         qprScore += 35;
@@ -13808,9 +13838,14 @@ function calculateSommelierValuePick(pool, topPick, budget, food, isSplitTable) 
       if (isRedFood && redWineRegex.test(lt)) qprScore += 12;
       if (isSeafoodFood && whiteOrSparklingRegex.test(lt)) qprScore += 12;
 
-      // Sweet spot pricing bonus ($40 - $95)
-      if (p >= 40 && p <= 95) qprScore += 15;
-      else if (p > 95 && p <= 140) qprScore += 5;
+      // Sweet spot pricing bonus
+      if (isGlassPreferred) {
+        if (p >= 12 && p <= 24) qprScore += 15;
+        else if (p > 24 && p <= 30) qprScore += 5;
+      } else {
+        if (p >= 40 && p <= 95) qprScore += 15;
+        else if (p > 95 && p <= 140) qprScore += 5;
+      }
 
       // Bonus if not identical to topPick so diner gets a true alternative
       const isTopPick = Boolean(topPick && (topPick.rawLine === w.rawLine));
@@ -13846,11 +13881,14 @@ function calculateSommelierValuePick(pool, topPick, budget, food, isSplitTable) 
         isDualPick: isDual,
         rawLine: w.rawLine,
         price: best.p > 0 ? best.p : null,
+        priceUnit: isGlassPreferred ? 'glass' : 'bottle',
         estRetail: best.estRetail,
         markupRatio: best.markupRatio,
         category: best.matchedQpr ? best.matchedQpr.category : 'High-QPR Insider Selection',
         rationale: rationale,
-        serverScript: `We're looking at the ${w.rawLine} on your list (${best.p > 0 ? '$' + best.p : 'by the bottle'}). We love this producer's balance and high food acidity—could you please pour this bottle for our table?`
+        serverScript: isGlassPreferred
+          ? `We're looking at the ${w.rawLine} on your by-the-glass list (${best.p > 0 ? '$' + best.p + '/glass' : 'by the glass'}). We love this producer's balance and high food acidity—could you please pour us a glass of this selection?`
+          : `We're looking at the ${w.rawLine} on your list (${best.p > 0 ? '$' + best.p : 'by the bottle'}). We love this producer's balance and high food acidity—could you please pour this bottle for our table?`
       };
     }
   }
@@ -13886,12 +13924,15 @@ function calculateSommelierValuePick(pool, topPick, budget, food, isSplitTable) 
     isAvailable: true,
     isDualPick: false,
     rawLine: benchLine,
-    price: benchPrice,
+    price: isGlassPreferred ? Math.round(benchPrice / 4.5) : benchPrice,
+    priceUnit: isGlassPreferred ? 'glass' : 'bottle',
     estRetail: benchRetail,
     markupRatio: '2.0x',
     category: benchCategory,
     rationale: benchRationale,
-    serverScript: `Do you have an expressive ${benchCategory} like ${benchLine} around our budget? We're looking for that benchmark acidity and low-markup food pairing value.`
+    serverScript: isGlassPreferred
+      ? `Do you pour an expressive ${benchCategory} like ${benchLine} by the glass? We're looking for that benchmark acidity and food pairing value.`
+      : `Do you have an expressive ${benchCategory} like ${benchLine} around our budget? We're looking for that benchmark acidity and low-markup food pairing value.`
   };
 }
 
