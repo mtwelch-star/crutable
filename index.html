@@ -4356,6 +4356,59 @@ async function submitFeedbackToSupabase(email, category, comment) {
   }
 }
 
+// Silent App Access Visit Logger -> public.app_access_logs
+async function logAppAccessVisit(pageOrTab) {
+  if (window._appAccessLogged) return;
+  window._appAccessLogged = true;
+  if (!supabaseClient) return;
+  try {
+    let sid = '';
+    try {
+      sid = sessionStorage.getItem('asklino_session_id') || '';
+      if (!sid) {
+        sid = 'sess_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        sessionStorage.setItem('asklino_session_id', sid);
+      }
+    } catch (_) {
+      sid = 'sess_' + Date.now().toString(36);
+    }
+
+    const ua = (navigator && navigator.userAgent) ? navigator.userAgent : '';
+    const w = window.innerWidth || 0;
+    let deviceType = 'desktop';
+    if (/ipad|tablet|playbook|silk/i.test(ua) || (w >= 641 && w <= 1024 && 'ontouchstart' in window)) {
+      deviceType = 'tablet';
+    } else if (/mobi|android|iphone|ipod|blackberry|iemobile|opera mini/i.test(ua) || (w > 0 && w <= 640)) {
+      deviceType = 'mobile';
+    }
+
+    const profEmail = (typeof currentUserProfile === 'object' && currentUserProfile && currentUserProfile.email)
+      ? String(currentUserProfile.email).trim().toLowerCase()
+      : null;
+    const profName = (typeof currentUserProfile === 'object' && currentUserProfile && currentUserProfile.name && currentUserProfile.name !== 'Guest Sommelier')
+      ? String(currentUserProfile.name).trim()
+      : null;
+
+    const payload = {
+      user_email: profEmail || null,
+      user_name: profName || null,
+      app_name: 'crutable',
+      page_or_tab: pageOrTab || (appState && appState.activeNav) || 'pairings',
+      session_id: sid,
+      device_type: deviceType,
+      user_agent: ua.slice(0, 250),
+      accessed_at: new Date().toISOString()
+    };
+
+    await supabaseClient
+      .from('app_access_logs')
+      .insert([payload]);
+  } catch (e) {
+    // Non-blocking silent logger
+  }
+}
+
+
 
 const AUDIO_TRACKS = [
   {
@@ -5667,7 +5720,11 @@ async function initApp() {
     loadLiveSupabaseCellar();
     loadCuratedAlbumsFromSupabase();
     if (typeof loadLinoVideosFromSupabase === 'function') loadLinoVideosFromSupabase();
-  loadUserProfileOnStartup();
+    Promise.resolve(loadUserProfileOnStartup()).finally(() => {
+      if (typeof logAppAccessVisit === 'function') {
+        logAppAccessVisit((appState && appState.activeNav) || 'pairings');
+      }
+    });
   }
 
 
